@@ -22,6 +22,16 @@ const JUNK_WORDS = /\b(karaoke|tribute|lullaby|ringtone|8-bit|piano version|inst
 const LEGACY_UID = /^u_[a-z0-9]{6,}$/i;
 const CACHE_TTL_MS = 1000 * 60 * 60 * 6;
 const PRESENCE_TTL_MS = 1000 * 60 * 5;
+const VALID_VIBES = ['#LateNight', '#2AMSad', '#Punjabi', '#Indie'];
+
+function normalizeVibe(v) {
+  if (VALID_VIBES.includes(v)) return v;
+  const s = String(v || '').toLowerCase();
+  if (s.includes('indie')) return '#Indie';
+  if (s.includes('punjabi')) return '#Punjabi';
+  if (s.includes('sad')) return '#2AMSad';
+  return '#LateNight';
+}
 
 function getDynamicQueries(mood) {
   const Y = new Date().getFullYear();
@@ -61,7 +71,79 @@ function getDynamicQueries(mood) {
   return map[mood] || map.trending;
 }
 
-// State
+// ================= UNIQUE GENERATIVE SVG AVATARS =================
+const AVATAR_PALETTES = [
+  ['#181826', '#ff3b6b', '#ffffff'],
+  ['#0f1f1c', '#4ade80', '#07140f'],
+  ['#14182b', '#818cf8', '#ffffff'],
+  ['#22150e', '#fb923c', '#180c06'],
+  ['#0e1b26', '#38bdf8', '#08121a'],
+  ['#231224', '#f472b6', '#ffffff'],
+  ['#1f1c0e', '#facc15', '#141206'],
+  ['#0e2120', '#2dd4bf', '#071514'],
+  ['#1c1329', '#c084fc', '#ffffff'],
+  ['#251316', '#f87171', '#ffffff']
+];
+
+function hashSeed(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function avatarSvg(handle, seed = 0) {
+  const key = `${cleanHandle(handle) || 'hangmee'}#${seed || 0}`;
+  const h1 = hashSeed(key);
+  const h2 = hashSeed(key + ':face');
+  const [bg, accent, ink] = AVATAR_PALETTES[h1 % AVATAR_PALETTES.length];
+  const shapeType = (h1 >> 4) % 3;
+  const eyeType = h2 % 4;
+  const mouthType = (h2 >> 3) % 4;
+  const ox = ((h1 >> 8) % 9) - 4;
+  const oy = ((h1 >> 12) % 7) - 3;
+  const rot = (((h2 >> 8) % 24) - 12);
+
+  let blob = '';
+  if (shapeType === 0) {
+    blob = `<rect x="${8 + ox}" y="${8 + oy}" width="48" height="48" rx="18" fill="${accent}" transform="rotate(${rot} 32 32)"/>`;
+  } else if (shapeType === 1) {
+    blob = `<circle cx="${32 + ox}" cy="${32 + oy}" r="24" fill="${accent}"/>`;
+  } else {
+    blob = `<rect x="${6 + ox}" y="${10 + oy}" width="52" height="44" rx="22" fill="${accent}" transform="rotate(${rot} 32 32)"/>`;
+  }
+
+  let eyes = '';
+  const ex = 32 + Math.round(ox * 0.55);
+  const ey = 28 + Math.round(oy * 0.55);
+  if (eyeType === 0) {
+    eyes = `<circle cx="${ex - 7}" cy="${ey}" r="2.7" fill="${ink}"/><circle cx="${ex + 7}" cy="${ey}" r="2.7" fill="${ink}"/>`;
+  } else if (eyeType === 1) {
+    eyes = `<rect x="${ex - 11}" y="${ey - 2}" width="7" height="4" rx="2" fill="${ink}"/><rect x="${ex + 4}" y="${ey - 2}" width="7" height="4" rx="2" fill="${ink}"/>`;
+  } else if (eyeType === 2) {
+    eyes = `<circle cx="${ex - 7}" cy="${ey}" r="2.7" fill="${ink}"/><path d="M${ex + 4} ${ey} Q${ex + 7.5} ${ey - 4} ${ex + 11} ${ey}" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
+  } else {
+    eyes = `<path d="M${ex - 10} ${ey + 1} Q${ex - 7} ${ey - 3.5} ${ex - 4} ${ey + 1}" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/><path d="M${ex + 4} ${ey + 1} Q${ex + 7} ${ey - 3.5} ${ex + 10} ${ey + 1}" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
+  }
+
+  let mouth = '';
+  const my = ey + 10;
+  if (mouthType === 0) {
+    mouth = `<path d="M${ex - 6} ${my} Q${ex} ${my + 6} ${ex + 6} ${my}" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
+  } else if (mouthType === 1) {
+    mouth = `<path d="M${ex - 5} ${my + 1} Q${ex + 1} ${my + 4} ${ex + 6} ${my - 1}" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
+  } else if (mouthType === 2) {
+    mouth = `<line x1="${ex - 5}" y1="${my + 1}" x2="${ex + 5}" y2="${my + 1}" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
+  } else {
+    mouth = `<circle cx="${ex}" cy="${my + 1}" r="2.4" fill="${ink}"/>`;
+  }
+
+  return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="64" height="64" fill="${bg}"/>${blob}${eyes}${mouth}</svg>`;
+}
+
+// ================= STATE =================
 let me = JSON.parse(localStorage.getItem('hangmee_v2_me') || 'null');
 let currentMood = 'trending';
 let queryDeck = [];
@@ -70,14 +152,17 @@ let loadSeq = 0;
 let playToken = 0;
 let seenTrackIds = new Set();
 let seenSongKeys = new Set();
+let playedTrackIds = new Set();
 let recentHistory = JSON.parse(localStorage.getItem('hangmee_recent') || '[]');
 let blockedUsers = new Set(JSON.parse(localStorage.getItem('hangmee_blocked') || '[]'));
 let lastReadMap = JSON.parse(localStorage.getItem('hangmee_lastread') || '{}');
 let autoNext = localStorage.getItem('hangmee_autonext') === '1';
 let streakCount = 1;
+let signupAvatarSeed = Math.floor(Math.random() * 999);
+let editAvatarSeed = 0;
+let profileBaseline = null;
 let tracks = [];
 let currentIdx = -1;
-let songsScrolled = 1;
 let isMuted = true;
 let isLoadingMore = false;
 let likes = new Set();
@@ -147,7 +232,6 @@ async function hashPass(pass, handle) {
   return 'fb_' + (h >>> 0).toString(16);
 }
 
-// Daily Streak
 function updateStreak() {
   const today = new Date().toISOString().slice(0, 10);
   const yest = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
@@ -163,7 +247,7 @@ function updateStreak() {
   }
 }
 
-// Audio State + Auto-Next / Loop
+// Audio listeners
 audio.addEventListener('play', () => { if (!audio.muted) document.body.classList.add('is-playing'); });
 audio.addEventListener('pause', () => document.body.classList.remove('is-playing'));
 audio.addEventListener('volumechange', () => {
@@ -190,6 +274,11 @@ audio.addEventListener('error', () => {
   }
 });
 
+// Cancel pending single-tap if user starts scrolling
+document.getElementById('feed').addEventListener('scroll', () => {
+  if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
+}, { passive: true });
+
 function updateTopToggles() {
   const mBtn = document.getElementById('mute-btn');
   document.getElementById('mute-icon').innerHTML = isMuted ? mutedSvg : soundSvg;
@@ -215,19 +304,26 @@ function showToast(msg, onClick = null) {
 window.onToastClick = () => { if (toastAction) { toastAction(); document.getElementById('toast').classList.remove('show'); } };
 window.scrollToTopJam = () => document.getElementById('feed').scrollTo({ top: 0, behavior: 'smooth' });
 
-// ================= COVER FALLBACK HANDLERS =================
 window.onCoverLoad = (img) => img.classList.add('loaded');
 window.onCoverErr = (img) => {
   const fb = img.dataset.fallback;
-  if (fb && !img.dataset.tried) {
-    img.dataset.tried = '1';
-    img.src = fb;
-  } else {
-    img.style.display = 'none';
-  }
+  if (fb && !img.dataset.tried) { img.dataset.tried = '1'; img.src = fb; }
+  else img.style.display = 'none';
 };
 
 // ================= AUTH & PROFILE =================
+function refreshSignupAvatar() {
+  const handle = cleanHandle(document.getElementById('su-handle')?.value) || 'hangmee';
+  const el = document.getElementById('su-avatar-preview');
+  if (el) el.innerHTML = avatarSvg(handle, signupAvatarSeed);
+}
+refreshSignupAvatar();
+
+window.shuffleSignupAvatar = () => {
+  signupAvatarSeed = (signupAvatarSeed + 1 + Math.floor(Math.random() * 97)) % 10000;
+  refreshSignupAvatar();
+};
+
 window.pickVibe = (groupSel, el) => {
   document.querySelectorAll(`${groupSel} .chip`).forEach(c => c.classList.remove('selected'));
   el.classList.add('selected');
@@ -246,6 +342,7 @@ window.onHandleInput = () => {
   const inp = document.getElementById('su-handle');
   const cleaned = cleanHandle(inp.value);
   if (inp.value !== cleaned) inp.value = cleaned;
+  refreshSignupAvatar();
   const st = document.getElementById('su-status');
   clearTimeout(handleCheckTimer);
   if (cleaned.length < 3) { st.className = 'handle-status'; st.textContent = '3-18 chars (a-z, 0-9, _, .)'; return; }
@@ -267,7 +364,7 @@ window.submitSignup = async () => {
   const name = document.getElementById('su-name').value.trim() || handle;
   const city = document.getElementById('su-city').value.trim() || 'India';
   const insta = document.getElementById('su-insta').value.trim().replace(/^@/, '');
-  const vibe = getPickedVibe('#su-vibes');
+  const vibe = normalizeVibe(getPickedVibe('#su-vibes'));
 
   if (handle.length < 3 || LEGACY_UID.test(handle)) return showToast('Valid !handle daal (min 3 chars)');
   if (pass.length < 4) return showToast('Passcode min 4 chars rakho');
@@ -278,7 +375,10 @@ window.submitSignup = async () => {
     const ref = doc(db, 'users', handle);
     if ((await getDoc(ref)).exists()) return showToast(`!${handle} already taken`);
     const passHash = await hashPass(pass, handle);
-    const userDoc = { v: 2, id: handle, handle, name, city, insta, vibe, bio: '', passHash, likes: [], replays: {}, blocked: [], createdAt: Date.now() };
+    const userDoc = {
+      v: 2, id: handle, handle, name, city, insta, vibe, bio: '',
+      avatarSeed: signupAvatarSeed, passHash, likes: [], replays: {}, blocked: [], createdAt: Date.now()
+    };
     await setDoc(ref, userDoc);
     enterAppSession(userDoc, true);
     showToast(`Signed in as !${handle}`);
@@ -305,12 +405,20 @@ window.submitLogin = async () => {
   finally { btn.disabled = false; btn.textContent = 'Login →'; }
 };
 
+function renderTopProfileAvatar() {
+  const pBtn = document.getElementById('top-profile-btn');
+  if (!me) { pBtn.style.display = 'none'; return; }
+  pBtn.innerHTML = avatarSvg(me.handle, me.avatarSeed || 0);
+  pBtn.style.display = 'flex';
+}
+
 function enterAppSession(userObj, unlockSound = false) {
   updateStreak();
   me = {
     id: userObj.handle, handle: userObj.handle, name: userObj.name || userObj.handle,
     city: userObj.city || 'India', insta: userObj.insta || '',
-    vibe: userObj.vibe || '#LateNight', bio: userObj.bio || ''
+    vibe: normalizeVibe(userObj.vibe), bio: userObj.bio || '',
+    avatarSeed: Number(userObj.avatarSeed || 0)
   };
   localStorage.setItem('hangmee_v2_me', JSON.stringify(me));
   likes = new Set(userObj.likes || JSON.parse(localStorage.getItem(`hangmee_likes_${me.handle}`) || '[]'));
@@ -320,12 +428,38 @@ function enterAppSession(userObj, unlockSound = false) {
     localStorage.setItem('hangmee_blocked', JSON.stringify([...blockedUsers]));
   }
 
-  const pBtn = document.getElementById('top-profile-btn');
-  pBtn.textContent = me.handle.slice(0, 1).toUpperCase();
-  pBtn.style.display = 'flex';
+  renderTopProfileAvatar();
   document.getElementById('auth-modal').classList.remove('open');
   if (unlockSound) { isMuted = false; audio.muted = false; updateTopToggles(); }
   startSession();
+
+  // Background cross-device profile sync
+  getDoc(doc(db, 'users', me.handle)).then(snap => {
+    if (!snap.exists() || !me) return;
+    const d = snap.data();
+    me = {
+      ...me,
+      name: d.name || me.name, city: d.city || me.city, insta: d.insta ?? me.insta,
+      bio: d.bio ?? me.bio, vibe: normalizeVibe(d.vibe || me.vibe),
+      avatarSeed: Number(d.avatarSeed ?? me.avatarSeed ?? 0)
+    };
+    localStorage.setItem('hangmee_v2_me', JSON.stringify(me));
+    renderTopProfileAvatar();
+    updateRoast();
+  }).catch(() => {});
+}
+
+// Clean Snapshot-Based Profile Dirty Tracking (Zero False Discard Prompts)
+function getProfileFormState() {
+  return {
+    name: document.getElementById('ep-name').value.trim(),
+    bio: document.getElementById('ep-bio').value.trim(),
+    city: document.getElementById('ep-city').value.trim(),
+    insta: document.getElementById('ep-insta').value.trim().replace(/^@/, ''),
+    vibe: getPickedVibe('#ep-vibes'),
+    avatarSeed: editAvatarSeed,
+    pass: document.getElementById('ep-pass').value
+  };
 }
 
 window.openProfileSheet = () => {
@@ -336,57 +470,71 @@ window.openProfileSheet = () => {
 };
 
 function populateProfileForm() {
+  const normVibe = normalizeVibe(me.vibe);
+  editAvatarSeed = Number(me.avatarSeed || 0);
+  document.getElementById('ep-avatar-preview').innerHTML = avatarSvg(me.handle, editAvatarSeed);
   document.getElementById('prof-handle-title').textContent = `!${me.handle}`;
-  document.getElementById('prof-stats-sub').textContent = `Day ${streakCount} streak · ${me.vibe || '#LateNight'}`;
+  document.getElementById('prof-stats-sub').textContent = `Day ${streakCount} streak · ${normVibe}`;
   document.getElementById('logout-handle').textContent = me.handle;
   document.getElementById('ep-name').value = me.name || '';
   document.getElementById('ep-bio').value = me.bio || '';
   document.getElementById('ep-city').value = me.city || '';
   document.getElementById('ep-insta').value = me.insta || '';
   document.getElementById('ep-pass').value = '';
-  document.querySelectorAll('#ep-vibes .chip').forEach(c => c.classList.toggle('selected', c.textContent === (me.vibe || '#LateNight')));
+  document.querySelectorAll('#ep-vibes .chip').forEach(c => c.classList.toggle('selected', c.textContent === normVibe));
+  profileBaseline = JSON.stringify(getProfileFormState());
   document.getElementById('unsaved-bar').classList.remove('show');
 }
 
+window.shuffleEditAvatar = () => {
+  if (!me) return;
+  editAvatarSeed = (editAvatarSeed + 1 + Math.floor(Math.random() * 97)) % 10000;
+  document.getElementById('ep-avatar-preview').innerHTML = avatarSvg(me.handle, editAvatarSeed);
+  checkDirty();
+};
+
 function isProfileDirty() {
-  if (!me) return false;
-  return (
-    document.getElementById('ep-name').value.trim() !== (me.name || '') ||
-    document.getElementById('ep-bio').value.trim() !== (me.bio || '') ||
-    document.getElementById('ep-city').value.trim() !== (me.city || '') ||
-    document.getElementById('ep-insta').value.trim().replace(/^@/, '') !== (me.insta || '') ||
-    getPickedVibe('#ep-vibes') !== (me.vibe || '#LateNight') ||
-    document.getElementById('ep-pass').value.length > 0
-  );
+  if (!me || !profileBaseline) return false;
+  return JSON.stringify(getProfileFormState()) !== profileBaseline;
 }
 
 window.checkDirty = () => document.getElementById('unsaved-bar').classList.toggle('show', isProfileDirty());
 window.discardProfileEdits = () => { populateProfileForm(); showToast('Discarded'); };
+window.discardAndCloseProfile = () => {
+  populateProfileForm();
+  document.getElementById('profile-sheet').classList.remove('open');
+};
 window.tryCloseProfile = () => {
-  if (isProfileDirty()) { document.getElementById('unsaved-bar').classList.add('show'); showToast('Save ya Discard kar pehle'); return; }
+  if (isProfileDirty()) {
+    document.getElementById('unsaved-bar').classList.add('show');
+    showToast('Unsaved changes — Save ya Discard kar');
+    return;
+  }
   document.getElementById('profile-sheet').classList.remove('open');
 };
 window.bgCloseProfile = (e) => { if (e.target.id === 'profile-sheet') tryCloseProfile(); };
 
 window.saveProfileEdits = async () => {
   if (!me) return;
-  const name = document.getElementById('ep-name').value.trim() || me.handle;
-  const bio = document.getElementById('ep-bio').value.trim();
-  const city = document.getElementById('ep-city').value.trim() || 'India';
-  const insta = document.getElementById('ep-insta').value.trim().replace(/^@/, '');
-  const vibe = getPickedVibe('#ep-vibes');
-  const newPass = document.getElementById('ep-pass').value;
-  if (newPass && newPass.length < 4) return showToast('Passcode min 4 chars rakho');
+  const st = getProfileFormState();
+  const name = st.name || me.handle;
+  const city = st.city || 'India';
+  if (st.pass && st.pass.length < 4) return showToast('Passcode min 4 chars rakho');
 
   const btn = document.getElementById('ep-save-btn');
   btn.disabled = true; btn.textContent = 'Saving...';
   try {
-    const updates = { name, bio, city, insta, vibe, updatedAt: Date.now() };
-    if (newPass) updates.passHash = await hashPass(newPass, me.handle);
+    const updates = {
+      name, bio: st.bio, city, insta: st.insta, vibe: st.vibe,
+      avatarSeed: st.avatarSeed, updatedAt: Date.now()
+    };
+    if (st.pass) updates.passHash = await hashPass(st.pass, me.handle);
     await updateDoc(doc(db, 'users', me.handle), updates);
-    me = { ...me, name, bio, city, insta, vibe };
+    me = { ...me, name, bio: st.bio, city, insta: st.insta, vibe: st.vibe, avatarSeed: st.avatarSeed };
     localStorage.setItem('hangmee_v2_me', JSON.stringify(me));
+    renderTopProfileAvatar();
     document.getElementById('ep-pass').value = '';
+    profileBaseline = JSON.stringify(getProfileFormState());
     document.getElementById('unsaved-bar').classList.remove('show');
     document.getElementById('profile-sheet').classList.remove('open');
     updatePresence(tracks[currentIdx]);
@@ -405,9 +553,10 @@ window.logoutUser = () => {
   audio.pause(); audio.src = '';
   document.body.classList.remove('is-playing');
   dismissMatchPrompt();
+  document.getElementById('new-drop-pill').classList.remove('show');
   me = null; likes.clear(); replays = {}; matches = []; liveStrangers = [];
   localStorage.removeItem('hangmee_v2_me');
-  document.getElementById('top-profile-btn').style.display = 'none';
+  renderTopProfileAvatar();
   document.getElementById('match-badge').classList.remove('show');
   document.querySelectorAll('.sheet-bg').forEach(s => s.classList.remove('open'));
   document.getElementById('li-handle').value = ''; document.getElementById('li-pass').value = '';
@@ -416,7 +565,6 @@ window.logoutUser = () => {
   showToast('Logged out');
 };
 
-// Presence cleanup on tab hide / close
 function clearPresence() {
   if (me?.handle) deleteDoc(doc(db, 'presence', me.handle)).catch(() => {});
 }
@@ -466,19 +614,11 @@ function mapSearchTrack(t, source = 'viral', tag = '') {
   const rawArt = t.artworkUrl100 || '';
   const age = daysSince(t.releaseDate);
   return {
-    id: String(t.trackId),
-    title: t.trackName,
-    artist: t.artistName,
+    id: String(t.trackId), title: t.trackName, artist: t.artistName,
     art: rawArt.replace('100x100', isMobile ? '500x500' : '600x600'),
-    artSmall: rawArt,
-    preview: t.previewUrl,
-    trackViewUrl: t.trackViewUrl || '',
-    releaseDate: t.releaseDate || '',
-    ageDays: age,
-    droppedBy: source,
-    tag: tag || (age <= 150 ? 'NEW' : ''),
-    likesCount: 0,
-    replaysCount: 0
+    artSmall: rawArt, preview: t.previewUrl, trackViewUrl: t.trackViewUrl || '',
+    releaseDate: t.releaseDate || '', ageDays: age, droppedBy: source,
+    tag: tag || (age <= 150 ? 'NEW' : ''), likesCount: 0, replaysCount: 0
   };
 }
 
@@ -500,24 +640,16 @@ function parseRssEntries(entries, source) {
 
     const age = daysSince(rel);
     out.push({
-      id: String(id),
-      title, artist,
+      id: String(id), title, artist,
       art: rawImg.replace(/\d+x\d+bb/, isMobile ? '500x500bb' : '600x600bb'),
-      artSmall: rawImg,
-      preview,
-      trackViewUrl: pageLink?.attributes?.href || '',
-      releaseDate: rel,
-      ageDays: age,
-      droppedBy: source,
-      tag: age <= 150 ? 'NEW' : '',
-      likesCount: 0,
-      replaysCount: 0
+      artSmall: rawImg, preview, trackViewUrl: pageLink?.attributes?.href || '',
+      releaseDate: rel, ageDays: age, droppedBy: source,
+      tag: age <= 150 ? 'NEW' : '', likesCount: 0, replaysCount: 0
     });
   }
   return out;
 }
 
-// Strict Freshness Sorter: 2026 releases first -> last 2 yrs -> old evergreen pushed to back
 function prioritizeFresh(list) {
   const recentSet = new Set(recentHistory);
   const b1 = [], b2 = [], b3 = [], heard = [];
@@ -564,7 +696,6 @@ function readCache(mood) {
     return raw.items || [];
   } catch (e) { return []; }
 }
-
 function writeCache(mood, items) {
   try {
     if (!items.length) return;
@@ -575,7 +706,6 @@ function writeCache(mood, items) {
 function renderSkeleton() {
   return `<section class="slide in-view"><div class="skeleton-card"><div class="sk-line w60"></div><div class="sk-line w40"></div></div></section>`;
 }
-
 window.retryLoad = () => loadInitialFeed();
 
 async function loadInitialFeed() {
@@ -586,8 +716,8 @@ async function loadInitialFeed() {
   dismissMatchPrompt();
 
   const sharedId = new URLSearchParams(location.search).get('track');
-
   let hasContent = false;
+
   if (!sharedId && moodAtStart !== 'drops') {
     const cached = readCache(moodAtStart);
     if (cached.length) {
@@ -597,7 +727,6 @@ async function loadInitialFeed() {
       hasContent = true;
     }
   }
-
   if (!hasContent) feed.innerHTML = renderSkeleton();
 
   if (sharedId) {
@@ -614,6 +743,7 @@ async function loadInitialFeed() {
   }
 
   if (moodAtStart === 'drops') {
+    document.getElementById('new-drop-pill').classList.remove('show');
     try {
       const snap = await getDocs(query(collection(db, 'tracks'), orderBy('createdAt', 'desc'), limit(25)));
       if (mySeq !== loadSeq) return;
@@ -631,16 +761,10 @@ async function loadInitialFeed() {
 
   let liveList = [];
   if (moodAtStart === 'trending') {
-    const [inCharts, freshYr] = await Promise.all([
-      fetchLiveCharts('in', 50, 'viral'),
-      fetchFreshSearchBatch('trending', 2)
-    ]);
+    const [inCharts, freshYr] = await Promise.all([fetchLiveCharts('in', 50, 'viral'), fetchFreshSearchBatch('trending', 2)]);
     liveList = prioritizeFresh([...inCharts, ...freshYr]);
   } else if (moodAtStart === 'global') {
-    const [us, gb] = await Promise.all([
-      fetchLiveCharts('us', 40, 'global'),
-      fetchLiveCharts('gb', 20, 'global')
-    ]);
+    const [us, gb] = await Promise.all([fetchLiveCharts('us', 40, 'global'), fetchLiveCharts('gb', 20, 'global')]);
     liveList = prioritizeFresh([...us, ...gb]);
   } else {
     liveList = await fetchFreshSearchBatch(moodAtStart, 2);
@@ -768,6 +892,7 @@ function appendTracks(newItems) {
 
 window.selectMood = async (mood, btn) => {
   if (mood === currentMood) return;
+  if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
   document.querySelectorAll('.mood-pill').forEach(p => p.classList.remove('active'));
   btn.classList.add('active');
   btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
@@ -776,13 +901,13 @@ window.selectMood = async (mood, btn) => {
   document.getElementById('feed').scrollTo({ top: 0 });
 };
 
-// Fast-scroll race-safe slide activation + live stats hydration
 function activateSlide(idx) {
   const t = tracks[idx];
   if (!t) return;
+  if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
   const myToken = ++playToken;
   currentIdx = idx;
-  songsScrolled = Math.max(songsScrolled, idx + 1);
+  playedTrackIds.add(t.id);
   dismissMatchPrompt();
 
   const bgUrl = (t.artSmall || t.art || '').replace(/"/g, '');
@@ -805,21 +930,21 @@ function activateSlide(idx) {
     });
   }
 
-  hydrateTrackMeta(t, idx);
+  hydrateTrackMeta(t, idx, loadSeq);
   updatePresence(t);
   if (idx >= tracks.length - 4) loadMoreTracks();
 }
 
-// Fetch real synced counters + latest note teaser for active Jam
-async function hydrateTrackMeta(t, idx) {
+async function hydrateTrackMeta(t, idx, seqAtCall) {
   try {
     const statSnap = await getDoc(doc(db, 'jams_stats', t.id));
+    if (seqAtCall !== loadSeq || tracks[idx]?.id !== t.id) return;
     if (statSnap.exists()) {
       const s = statSnap.data();
       const lEl = document.getElementById(`like-cnt-${idx}`);
       const rEl = document.getElementById(`rep-cnt-${idx}`);
-      const lVal = Math.max(s.likes || 0, likes.has(t.id) ? 1 : 0);
-      const rVal = Math.max(s.replays || 0, replays[t.id] || 0);
+      const lVal = Math.max(0, s.likes || 0, likes.has(t.id) ? 1 : 0);
+      const rVal = Math.max(0, s.replays || 0, replays[t.id] || 0);
       if (lEl) lEl.textContent = lVal > 0 ? lVal : '';
       if (rEl) rEl.textContent = rVal > 0 ? rVal : '';
     }
@@ -827,6 +952,7 @@ async function hydrateTrackMeta(t, idx) {
 
   try {
     const nSnap = await getDocs(query(collection(db, 'tracks_notes', t.id, 'notes'), orderBy('at', 'desc'), limit(5)));
+    if (seqAtCall !== loadSeq || tracks[idx]?.id !== t.id) return;
     const valid = nSnap.docs.map(d => d.data()).filter(n => !blockedUsers.has(n.handle));
     const nCnt = document.getElementById(`note-cnt-${idx}`);
     const teaser = document.getElementById(`teaser-${idx}`);
@@ -848,7 +974,6 @@ window.openFullSong = (e, idx) => {
   if (!t) return;
   activeFullSong = t;
 
-  // Pause 30s preview so user doesn't hear overlapping audio
   audio.pause();
   document.querySelector(`.slide[data-idx="${currentIdx}"]`)?.classList.remove('playing');
 
@@ -882,7 +1007,8 @@ function updatePresence(t) {
   if (!me || !t) return;
   setDoc(doc(db, 'presence', me.handle), {
     v: 2, userId: me.handle, handle: me.handle, name: me.name, city: me.city,
-    vibe: me.vibe || '#LateNight', insta: me.insta || '', bio: me.bio || '',
+    vibe: me.vibe, insta: me.insta || '', bio: me.bio || '',
+    avatarSeed: me.avatarSeed || 0,
     trackId: t.id, trackTitle: t.title, trackArtist: t.artist,
     updatedAt: Date.now()
   }, { merge: true }).catch(() => {});
@@ -904,12 +1030,29 @@ function updateRadarBadge() {
 function listenFirestore() {
   unsubs.forEach(u => { try { u(); } catch (e) {} }); unsubs = [];
 
-  let firstTrackSnap = true;
+  // Fixed New Live Drop listener: ONLY triggers when ANOTHER user actually adds a brand-new drop
+  let dropsReady = false;
+  const knownDropIds = new Set();
   try {
-    unsubs.push(onSnapshot(query(collection(db, 'tracks'), orderBy('createdAt', 'desc'), limit(3)), (snap) => {
-      if (firstTrackSnap) { firstTrackSnap = false; return; }
-      const fresh = snap.docs.map(d => ({ ...d.data(), docId: d.id })).filter(t => t.id && !seenTrackIds.has(t.id));
-      if (fresh.length) document.getElementById('new-drop-pill').classList.add('show');
+    unsubs.push(onSnapshot(query(collection(db, 'tracks'), orderBy('createdAt', 'desc'), limit(10)), (snap) => {
+      if (!dropsReady) {
+        snap.docs.forEach(d => knownDropIds.add(d.id));
+        dropsReady = true;
+        return;
+      }
+      let hasNewFromOther = false;
+      for (const ch of snap.docChanges()) {
+        if (ch.type === 'added' && !knownDropIds.has(ch.doc.id)) {
+          knownDropIds.add(ch.doc.id);
+          const data = ch.doc.data();
+          if (data?.droppedBy && data.droppedBy !== me?.handle) {
+            hasNewFromOther = true;
+          }
+        }
+      }
+      if (hasNewFromOther && currentMood !== 'drops') {
+        document.getElementById('new-drop-pill').classList.add('show');
+      }
     }));
   } catch (e) {}
 
@@ -975,8 +1118,12 @@ window.handleCardTap = (e, idx) => {
 };
 
 window.togglePlay = (idx = currentIdx) => {
-  if (isMuted) { isMuted = false; audio.muted = false; updateTopToggles(); }
   const slide = document.querySelector(`.slide[data-idx="${idx}"]`);
+  if (isMuted) {
+    isMuted = false; audio.muted = false; updateTopToggles();
+    audio.play().then(() => { slide?.classList.add('playing'); flashCenterIcon(idx, true); }).catch(() => {});
+    return;
+  }
   if (audio.paused) {
     audio.play().then(() => { slide?.classList.add('playing'); flashCenterIcon(idx, true); }).catch(() => {});
   } else {
@@ -1018,12 +1165,11 @@ window.likeTrack = async (e, idx, forceLike = false) => {
     likes.delete(t.id); btn?.classList.remove('liked');
     const next = Math.max(0, cur - 1);
     if (cntEl) cntEl.textContent = next > 0 ? next : '';
-    setDoc(doc(db, 'jams_stats', t.id), { likes: increment(-1) }, { merge: true }).catch(() => {});
+    if (cur > 0) setDoc(doc(db, 'jams_stats', t.id), { likes: increment(-1) }, { merge: true }).catch(() => {});
   } else {
     likes.add(t.id); btn?.classList.add('liked');
     if (cntEl) cntEl.textContent = cur + 1;
     setDoc(doc(db, 'jams_stats', t.id), { likes: increment(1) }, { merge: true }).catch(() => {});
-    if (t.docId) updateDoc(doc(db, 'tracks', t.docId), { likesCount: increment(1) }).catch(() => {});
     await recordVibeAndPrompt(t, 'like');
   }
   syncUserStatsToCloud();
@@ -1045,20 +1191,19 @@ window.replayTrack = async (e, idx) => {
   if (!isMuted) audio.play().catch(() => {});
 
   setDoc(doc(db, 'jams_stats', t.id), { replays: increment(1) }, { merge: true }).catch(() => {});
-  if (t.docId) updateDoc(doc(db, 'tracks', t.docId), { replaysCount: increment(1) }).catch(() => {});
   if (replays[t.id] >= 2) await recordVibeAndPrompt(t, 'replay');
   syncUserStatsToCloud();
   updateRoast();
 };
 
-// Saves vibe and shows opt-in match prompt instead of auto-spamming match rooms
 async function recordVibeAndPrompt(t, type) {
   if (!me) return;
   try {
     await setDoc(doc(db, 'vibes', `${t.id}_${me.handle}`), {
       v: 2, trackId: t.id, trackTitle: t.title,
       userId: me.handle, handle: me.handle, userName: me.name,
-      userCity: me.city, userInsta: me.insta || '', type, at: Date.now()
+      userCity: me.city, userInsta: me.insta || '', avatarSeed: me.avatarSeed || 0,
+      type, at: Date.now()
     }, { merge: true });
 
     const snap = await getDocs(query(collection(db, 'vibes'), where('trackId', '==', t.id)));
@@ -1082,7 +1227,7 @@ window.acceptMatchPrompt = () => {
   if (!pendingMatchCandidate) return;
   const { other, trackId, trackTitle } = pendingMatchCandidate;
   dismissMatchPrompt();
-  createOrOpenMatch(other.handle, other.userName || other.handle, other.userCity, other.userInsta, trackId, trackTitle, true);
+  createOrOpenMatch(other.handle, other.userName || other.handle, other.userCity, other.userInsta, other.avatarSeed || 0, trackId, trackTitle, true);
 };
 
 window.dismissMatchPrompt = () => {
@@ -1091,7 +1236,7 @@ window.dismissMatchPrompt = () => {
   document.getElementById('match-prompt')?.classList.remove('show');
 };
 
-async function createOrOpenMatch(otherHandle, otherName, otherCity, otherInsta, trackId, trackTitle, openNow = false) {
+async function createOrOpenMatch(otherHandle, otherName, otherCity, otherInsta, otherSeed, trackId, trackTitle, openNow = false) {
   if (!otherHandle || otherHandle === me.handle || LEGACY_UID.test(otherHandle) || blockedUsers.has(otherHandle)) return;
   const roomId = [me.handle, otherHandle].sort().join('_') + '_' + trackId;
   const score = 85 + ((me.handle.length + otherHandle.length + (trackTitle || '').length) % 14);
@@ -1101,6 +1246,7 @@ async function createOrOpenMatch(otherHandle, otherName, otherCity, otherInsta, 
     names: { [me.handle]: me.name, [otherHandle]: otherName || otherHandle },
     cities: { [me.handle]: me.city, [otherHandle]: otherCity || 'India' },
     instas: { [me.handle]: me.insta || '', [otherHandle]: otherInsta || '' },
+    avatarSeeds: { [me.handle]: me.avatarSeed || 0, [otherHandle]: Number(otherSeed || 0) },
     trackId, trackTitle, score, roomId, updatedAt: Date.now()
   };
   await setDoc(doc(db, 'matches', roomId), matchObj, { merge: true });
@@ -1112,7 +1258,7 @@ window.openComments = (e, idx) => {
   e.stopPropagation();
   const t = tracks[idx];
   if (!t) return;
-  activeCommentTrack = t;
+  activeCommentTrack = { track: t, idx };
   closeAllSheets(false);
   document.getElementById('comments-title').textContent = `Notes · ${t.title}`;
   document.getElementById('comments-sheet').classList.add('open');
@@ -1123,15 +1269,31 @@ window.openComments = (e, idx) => {
   commentsUnsub = onSnapshot(query(collection(db, 'tracks_notes', t.id, 'notes'), orderBy('at', 'asc'), limit(40)), (snap) => {
     const list = snap.docs.map(d => d.data()).filter(n => !blockedUsers.has(n.handle));
     window._lastNotes = list;
+
+    // Live-sync card badge & teaser
+    const nCnt = document.getElementById(`note-cnt-${idx}`);
+    const teaser = document.getElementById(`teaser-${idx}`);
+    if (tracks[idx]?.id === t.id) {
+      if (nCnt) nCnt.textContent = list.length > 0 ? list.length : '';
+      if (teaser && list.length) {
+        const latest = list[list.length - 1];
+        teaser.textContent = `!${latest.handle || 'user'}: "${latest.text}"`;
+        teaser.style.display = 'block';
+      }
+    }
+
     box.innerHTML = list.length
       ? list.map((n, i) => {
           const nh = n.handle || cleanHandle(n.userName) || 'user';
           const isMe = (n.handle || n.userId) === me?.handle;
           return `
             <div class="row-card ${!isMe ? 'clickable' : ''}" onclick="${!isMe ? `connectFromNote(${i})` : ''}">
-              <div class="minw0">
-                <div class="mono" style="font-size:11.5px; font-weight:700;">!${esc(nh)} <span style="font-family:inherit; font-weight:500; color:var(--muted);">· ${esc(n.userCity || 'India')}</span></div>
-                <div style="font-size:13px; color:rgba(255,255,255,0.92); margin-top:3px;">${esc(n.text)}</div>
+              <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+                <div class="avatar sm">${avatarSvg(nh, n.avatarSeed || 0)}</div>
+                <div class="minw0">
+                  <div class="mono" style="font-size:11.5px; font-weight:700;">!${esc(nh)} <span style="font-family:inherit; font-weight:500; color:var(--muted);">· ${esc(n.userCity || 'India')}</span></div>
+                  <div style="font-size:13px; color:rgba(255,255,255,0.92); margin-top:2px;">${esc(n.text)}</div>
+                </div>
               </div>
               ${!isMe ? '<span style="font-size:10.5px; font-weight:700; padding:5px 9px; border-radius:999px; background:rgba(255,255,255,0.12); flex-shrink:0;">Chat</span>' : ''}
             </div>
@@ -1144,19 +1306,21 @@ window.openComments = (e, idx) => {
 
 window.connectFromNote = (i) => {
   const n = window._lastNotes?.[i];
-  if (!n || !activeCommentTrack || !me || !n.handle) return;
-  createOrOpenMatch(n.handle, n.userName || n.handle, n.userCity, n.userInsta || '', activeCommentTrack.id, activeCommentTrack.title, true);
+  if (!n || !activeCommentTrack?.track || !me || !n.handle) return;
+  const t = activeCommentTrack.track;
+  createOrOpenMatch(n.handle, n.userName || n.handle, n.userCity, n.userInsta || '', n.avatarSeed || 0, t.id, t.title, true);
 };
 
 window.postComment = async () => {
   const inp = document.getElementById('comment-input');
   const text = inp.value.trim();
-  if (!text || !activeCommentTrack || !me) return;
+  if (!text || !activeCommentTrack?.track || !me) return;
   inp.value = '';
   try {
-    await addDoc(collection(db, 'tracks_notes', activeCommentTrack.id, 'notes'), {
+    await addDoc(collection(db, 'tracks_notes', activeCommentTrack.track.id, 'notes'), {
       v: 2, userId: me.handle, handle: me.handle, userName: me.name,
-      userCity: me.city, userInsta: me.insta || '', text, at: serverTimestamp()
+      userCity: me.city, userInsta: me.insta || '', avatarSeed: me.avatarSeed || 0,
+      text, at: serverTimestamp()
     });
   } catch (e) { showToast('Post fail hua'); }
 };
@@ -1167,7 +1331,7 @@ function renderRadar() {
     ? liveStrangers.map((u, idx) => `
         <div class="stranger-node" onclick="connectStranger(${idx})">
           <div class="note-bubble">${esc(u.trackTitle || 'Jamming')}</div>
-          <div class="ring-avatar"><div class="ring-inner">${esc(u.handle.slice(0, 1).toUpperCase())}</div></div>
+          <div class="ring-avatar"><div class="ring-inner">${avatarSvg(u.handle, u.avatarSeed || 0)}</div></div>
           <div class="mono ellipsis" style="font-size:11px; font-weight:700; max-width:78px;">!${esc(u.handle)}</div>
         </div>
       `).join('')
@@ -1179,13 +1343,14 @@ function renderRadar() {
         const otherId = m.users.find(u => u !== me.handle);
         const otherHandle = m.handles?.[otherId] || otherId;
         const otherCity = m.cities?.[otherId] || 'India';
+        const otherSeed = m.avatarSeeds?.[otherId] || 0;
         const isUnread = m.lastMsgAt && m.lastSender !== me.handle && m.lastMsgAt > (lastReadMap[m.roomId] || 0);
         const subLine = m.lastMsg ? m.lastMsg : `"${m.trackTitle}"`;
         const timeStr = m.lastMsgAt ? formatTime(m.lastMsgAt) : '';
         return `
           <div class="row-card clickable" onclick="openChat(${idx})">
             <div style="display:flex; align-items:center; gap:11px; min-width:0; flex:1;">
-              <div class="avatar blurred">${esc(otherHandle.slice(0, 1).toUpperCase())}</div>
+              <div class="avatar blurred">${avatarSvg(otherHandle, otherSeed)}</div>
               <div class="minw0">
                 <div class="mono ellipsis" style="font-size:13px; font-weight:700;">!${esc(otherHandle)} <span style="font-family:inherit; font-weight:500; color:var(--muted);">· ${esc(otherCity)}</span></div>
                 <div class="sub-muted ellipsis" style="margin-top:2px;">${esc(subLine)}</div>
@@ -1204,7 +1369,7 @@ function renderRadar() {
 window.connectStranger = (idx) => {
   const u = liveStrangers[idx];
   if (!u || !me) return;
-  createOrOpenMatch(u.handle, u.name || u.handle, u.city, u.insta || '', u.trackId || 'radar', u.trackTitle || 'Live Jam', true);
+  createOrOpenMatch(u.handle, u.name || u.handle, u.city, u.insta || '', u.avatarSeed || 0, u.trackId || 'radar', u.trackTitle || 'Live Jam', true);
 };
 
 window.openChat = (idx) => { if (matches[idx]) openChatObj(matches[idx]); };
@@ -1220,12 +1385,13 @@ function openChatObj(m) {
   const otherId = m.users.find(u => u !== me.handle);
   const otherHandle = m.handles?.[otherId] || otherId;
   const otherInsta = m.instas?.[otherId] || '';
+  const otherSeed = m.avatarSeeds?.[otherId] || 0;
 
   markChatRead(m.roomId);
   closeAllSheets(false);
   setActiveNav('nav-radar');
   document.getElementById('chat-name').textContent = `!${otherHandle}`;
-  document.getElementById('chat-avatar').textContent = otherHandle.slice(0, 1).toUpperCase();
+  document.getElementById('chat-avatar').innerHTML = avatarSvg(otherHandle, otherSeed);
   document.getElementById('chat-sub').textContent = `"${m.trackTitle}"`;
   document.getElementById('chat-sheet').classList.add('open');
 
@@ -1266,9 +1432,7 @@ window.blockActiveChat = async () => {
     localStorage.setItem('hangmee_blocked', JSON.stringify([...blockedUsers]));
     updateDoc(doc(db, 'users', me.handle), { blocked: [...blockedUsers] }).catch(() => {});
   }
-  try {
-    await deleteDoc(doc(db, 'matches', activeChat.roomId));
-  } catch (e) {}
+  try { await deleteDoc(doc(db, 'matches', activeChat.roomId)); } catch (e) {}
   activeChat = null;
   if (chatUnsub) { chatUnsub(); chatUnsub = null; }
   openSheet('radar-sheet', 'nav-radar');
@@ -1324,7 +1488,7 @@ window.dropTrack = async (idx) => {
   closeAllSheets();
   try {
     await addDoc(collection(db, 'tracks'), {
-      ...t, droppedBy: me.handle, droppedCity: me.city, likesCount: 0, replaysCount: 0, createdAt: serverTimestamp()
+      ...t, droppedBy: me.handle, droppedCity: me.city, createdAt: serverTimestamp()
     });
     showToast(`Dropped "${t.title}"`);
     const dropPill = [...document.querySelectorAll('.mood-pill')].find(b => b.textContent.trim() === 'Drops');
@@ -1350,9 +1514,10 @@ window.shareApp = async () => {
 function updateRoast() {
   const rep = Object.values(replays).reduce((a, b) => a + b, 0);
   const l = likes.size;
+  const played = Math.max(1, playedTrackIds.size);
   document.getElementById('r-streak-tag').textContent = `DAY ${streakCount}`;
-  document.getElementById('roast-user').textContent = `!${(me?.handle || 'GUEST').toUpperCase()} · ${(me?.city || 'INDIA').toUpperCase()} · ${me?.vibe || '#LATENIGHT'}`;
-  document.getElementById('r-songs').textContent = songsScrolled;
+  document.getElementById('roast-user').textContent = `!${(me?.handle || 'GUEST').toUpperCase()} · ${(me?.city || 'INDIA').toUpperCase()} · ${normalizeVibe(me?.vibe).toUpperCase()}`;
+  document.getElementById('r-songs').textContent = played;
   document.getElementById('r-likes').textContent = l;
   document.getElementById('r-replays').textContent = rep;
   document.getElementById('r-matches').textContent = matches.length;
@@ -1361,7 +1526,7 @@ function updateRoast() {
   if (l + rep > 0) {
     if (rep >= 4) line = `Looped ${rep}× already. Same jam repeat karne se unka reply nahi aayega.`;
     else if (l >= 4) line = `${l} likes in one session — poora situationship soundtrack bana raha hai.`;
-    else line = `Played ${songsScrolled} jams, ${l} likes & ${rep}× replays. Day ${streakCount} streak active.`;
+    else line = `Played ${played} jams, ${l} likes & ${rep}× replays. Day ${streakCount} streak active.`;
   }
   document.getElementById('roast-text').textContent = line;
 }
