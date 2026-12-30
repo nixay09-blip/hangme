@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>hangme</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    :root {
+      --glass: rgba(255, 255, 255, 0.10);
+      --glass-strong: rgba(255, 255, 255, 0.20);
+      --border: rgba(255, 255, 255, 0.22);
+      --text: #fff;
+      --muted: rgba(255, 255, 255, 0.68);
+    }
+    body {
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      background: #050507;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Display", "Segoe UI", sans-serif;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* Living Liquid Aurora Background */
+    .aurora-wrap {
+      position: fixed; inset: -25%; z-index: 0; overflow: hidden;
+      filter: blur(95px) saturate(1.7) brightness(0.45);
+      pointer-events: none;
+    }
+    .aurora-img {
+      position: absolute; inset: 0;
+      background-size: cover; background-position: center;
+      transition: background-image 1s ease;
+      animation: drift 18s ease-in-out infinite alternate;
+    }
+    .aurora-orb {
+      position: absolute; width: 55vmax; height: 55vmax; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.22), transparent 65%);
+      top: 10%; left: 10%;
+      animation: orbFloat 14s ease-in-out infinite alternate;
+    }
+    @keyframes drift {
+      0% { transform: scale(1.1) rotate(0deg); }
+      100% { transform: scale(1.22) rotate(6deg); }
+    }
+    @keyframes orbFloat {
+      0% { transform: translate(-10%, -10%) scale(1); }
+      100% { transform: translate(35%, 25%) scale(1.25); }
+    }
+
+    /* Subtle Film Grain Overlay */
+    .grain {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.05;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Audio-Reactive Visualizer Canvas */
+    #viz {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      z-index: 1; pointer-events: none; opacity: 0.75;
+    }
+
+    .app {
+      position: relative; z-index: 2;
+      width: 100%; max-width: 440px; height: 100dvh;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    /* Floating Match Toast */
+    .toast {
+      position: absolute; top: 70px; left: 50%;
+      transform: translate(-50%, -28px) scale(0.92);
+      opacity: 0; pointer-events: none; z-index: 60;
+      background: rgba(15, 15, 20, 0.85);
+      border: 1px solid rgba(255,255,255,0.3);
+      backdrop-filter: blur(24px);
+      padding: 10px 18px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    }
+    .toast.show { transform: translate(-50%, 0) scale(1); opacity: 1; }
+
+    /* Topbar */
+    .topbar {
+      position: absolute; top: 0; left: 0; right: 0;
+      padding: 18px 20px; display: flex; align-items: center; justify-content: space-between;
+      z-index: 25; pointer-events: none;
+    }
+    .topbar > * { pointer-events: auto; }
+    .brand {
+      display: flex; align-items: center; gap: 9px;
+      font-size: 20px; font-weight: 800; letter-spacing: -0.05em;
+      text-shadow: 0 4px 24px rgba(0,0,0,0.45);
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #fff;
+      box-shadow: 0 0 16px #fff, 0 0 32px rgba(255,255,255,0.6);
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.4); opacity: 0.65; } }
+
+    .glass-pill {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      color: #fff; padding: 8px 15px; border-radius: 999px;
+      font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px;
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
+    }
+    .glass-pill:hover { background: var(--glass-strong); }
+    .glass-pill:active { transform: scale(0.9); }
+
+    /* Vertical Reels Feed */
+    .feed {
+      flex: 1; height: 100dvh; overflow-y: scroll;
+      scroll-snap-type: y mandatory; scrollbar-width: none;
+      perspective: 1400px;
+    }
+    .feed::-webkit-scrollbar { display: none; }
+
+    .slide {
+      height: 100dvh; width: 100%;
+      scroll-snap-align: start; scroll-snap-stop: always;
+      padding: 74px 18px 108px;
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+    }
+
+    /* Hero 3D Glass Card with Spotlight */
+    .reel-card {
+      width: 100%; max-width: 348px; aspect-ratio: 3 / 4.1;
+      border-radius: 30px; overflow: hidden; position: relative;
+      border: 1px solid rgba(255,255,255,0.28);
+      box-shadow: 0 40px 90px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.35);
+      background: rgba(15,15,20,0.6);
+      transform: scale(0.84) translateY(34px) rotateX(8deg);
+      opacity: 0.35;
+      transition: transform 0.72s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.6s ease;
+      will-change: transform, opacity;
+      cursor: pointer;
+    }
+    .slide.in-view .reel-card { transform: scale(1) translateY(0) rotateX(0deg); opacity: 1; }
+    .reel-card img {
+      width: 100%; height: 100%; object-fit: cover;
+      transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .slide.in-view.playing .reel-card img { transform: scale(1.07); }
+
+    /* Dynamic Spotlight Tracking Cursor */
+    .spotlight {
+      position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(circle at var(--mx, 30%) var(--my, 20%), rgba(255,255,255,0.22) 0%, transparent 50%);
+      opacity: 0; transition: opacity 0.3s ease;
+    }
+    .reel-card:hover .spotlight { opacity: 1; }
+
+    /* Card Top Bar */
+    .card-top {
+      position: absolute; top: 14px; left: 14px; right: 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      pointer-events: none;
+    }
+    .vibe-badge {
+      background: rgba(0,0,0,0.48);
+      border: 1px solid rgba(255,255,255,0.2);
+      backdrop-filter: blur(18px);
+      padding: 6px 12px; border-radius: 999px;
+      font-size: 11px; font-weight: 600;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .vibe-badge span { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+
+    .vinyl {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: conic-gradient(#09090b, #2a2a30, #09090b, #2a2a30, #09090b);
+      border: 1.5px solid rgba(255,255,255,0.35);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    }
+    .vinyl::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #fff; }
+    .slide.playing .vinyl { animation: vinylSpin 2.8s linear infinite; }
+    @keyframes vinylSpin { to { transform: rotate(360deg); } }
+
+    /* Bottom Track Meta */
+    .card-meta {
+      position: absolute; inset: auto 0 0 0;
+      padding: 68px 16px 22px 18px;
+      background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.52) 42%, rgba(0,0,0,0.92) 100%);
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+    }
+    .meta-text { min-width: 0; flex: 1; }
+    .title-row { display: flex; align-items: center; gap: 8px; }
+    .track-title {
+      font-size: 21px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .track-artist { font-size: 13px; color: var(--muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .eq { display: flex; align-items: flex-end; gap: 2.5px; height: 14px; flex-shrink: 0; }
+    .eq i { display: block; width: 2.5px; height: 4px; border-radius: 3px; background: #fff; }
+    .slide.playing .eq i:nth-child(1) { animation: eqBounce 0.6s ease-in-out infinite; }
+    .slide.playing .eq i:nth-child(2) { animation: eqBounce 0.42s ease-in-out 0.12s infinite; }
+    .slide.playing .eq i:nth-child(3) { animation: eqBounce 0.72s ease-in-out 0.24s infinite; }
+    @keyframes eqBounce { 0%, 100% { height: 4px; } 50% { height: 15px; } }
+
+    .card-actions { display: flex; flex-direction: column; gap: 10px; align-items: center; flex-shrink: 0; }
+    .act-wrap { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .rail-btn {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28);
+      backdrop-filter: blur(20px); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
+    }
+    .rail-btn:active { transform: scale(0.82); }
+    .rail-btn.liked { background: #fff; color: #09090b; border-color: #fff; animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .rail-count { font-size: 10.5px; font-weight: 700; font-family: ui-monospace, monospace; }
+    .spin-once { animation: spin 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes spin { from { transform: rotate(0deg); } 50% { transform: rotate(180deg) scale(1.22); } to { transform: rotate(360deg); } }
+    @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.28); } 100% { transform: scale(1); } }
+
+    .card-progress { position: absolute; bottom: 0; left: 0; height: 3px; width: 0%; background: #fff; box-shadow: 0 0 10px rgba(255,255,255,0.8); transition: width 0.2s linear; }
+
+    /* Burst Particles */
+    .burst { position: fixed; pointer-events: none; font-size: 22px; z-index: 70; animation: floatUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes floatUp {
+      0% { transform: translate(-50%, 0) scale(0.5); opacity: 1; }
+      100% { transform: translate(calc(-50% + var(--dx)), -120px) scale(1.4); opacity: 0; }
+    }
+
+    /* Bottom Dock */
+    .dock-wrap { position: absolute; bottom: 20px; left: 0; right: 0; display: flex; justify-content: center; padding: 0 20px; z-index: 25; pointer-events: none; }
+    .dock {
+      pointer-events: auto; width: 100%; max-width: 348px; height: 64px; padding: 0 10px;
+      border-radius: 999px; background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.26);
+      backdrop-filter: blur(30px) saturate(1.5); -webkit-backdrop-filter: blur(30px) saturate(1.5);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.32);
+      display: grid; grid-template-columns: repeat(4, 1fr); align-items: center;
+    }
+    .dock-btn {
+      position: relative; background: none; border: none; color: rgba(255,255,255,0.62);
+      font-size: 10.5px; font-weight: 600; white-space: nowrap;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      cursor: pointer; transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s;
+    }
+    .dock-btn.active { color: #fff; }
+    .dock-btn:active { transform: scale(0.86); }
+    .icon-box { position: relative; display: flex; align-items: center; justify-content: center; }
+    .badge-dot {
+      position: absolute; top: -5px; right: -10px; min-width: 16px; height: 16px; padding: 0 4px;
+      border-radius: 999px; background: #fff; color: #09090b; font-size: 9px; font-weight: 800;
+      display: none; align-items: center; justify-content: center; font-family: ui-monospace, monospace;
+    }
+    .badge-dot.show { display: flex; }
+
+    /* Sheets */
+    .sheet-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.58); backdrop-filter: blur(16px);
+      display: none; align-items: flex-end; justify-content: center; z-index: 40;
+    }
+    .sheet-bg.open { display: flex; animation: fadeIn 0.22s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .sheet {
+      width: 100%; max-width: 440px; max-height: 76dvh; overflow-y: auto;
+      background: rgba(16, 16, 20, 0.94); border-top: 1px solid rgba(255,255,255,0.24);
+      border-radius: 28px 28px 0 0; padding: 22px 18px 28px;
+      animation: slideUp 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .input {
+      width: 100%; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
+      color: #fff; padding: 11px 14px; border-radius: 12px; font-size: 13px; outline: none;
+    }
+    .row-card {
+      padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.14); display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .blurred { filter: blur(6px); }
+    .chat-box { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; margin: 12px 0; }
+    .msg { max-width: 78%; padding: 9px 12px; border-radius: 14px; font-size: 12.5px; line-height: 1.4; }
+    .msg.me { align-self: flex-end; background: #fff; color: #09090b; }
+    .msg.them { align-self: flex-start; background: rgba(255,255,255,0.12); color: #fff; }
+    .copy-btn { width: 100%; margin-top: 12px; padding: 12px; border-radius: 12px; border: none; background: #fff; color: #09090b; font-size: 13px; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="aurora-wrap">
+    <div class="aurora-img" id="ambient-bg"></div>
+    <div class="aurora-orb"></div>
+  </div>
+  <canvas id="viz"></canvas>
+  <div class="grain"></div>
+
+  <div class="app">
+    <div class="toast" id="toast">Matched!</div>
+
+    <div class="topbar">
+      <div class="brand"><span class="live-dot"></span>hangme</div>
+      <button class="glass-pill" id="mute-btn" onclick="toggleMute()">
+        <span id="mute-icon"></span>
+        <span id="mute-label">Unmute</span>
+      </button>
+    </div>
+
+    <div class="feed" id="feed"></div>
+
+    <div class="dock-wrap">
+      <div class="dock">
+        <button class="dock-btn active" onclick="closeAllSheets()">
+          <span class="icon-box"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg></span>
+          Feed
+        </button>
+        <button class="dock-btn" onclick="openSheet('matches-sheet')">
+          <span class="icon-box">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span class="badge-dot" id="match-badge">0</span>
+          </span>
+          Matches
+        </button>
+        <button class="dock-btn" onclick="openSheet('roast-sheet')">
+          <span class="icon-box"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="12" y2="15"/></svg></span>
+          Roast
+        </button>
+        <button class="dock-btn" onclick="openSheet('drop-sheet')">
+          <span class="icon-box"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span>
+          Drop
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Matches Sheet -->
+  <div class="sheet-bg" id="matches-sheet" onclick="bgClose(event, 'matches-sheet')">
+    <div class="sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <strong>Same-Song Matches</strong>
+        <button class="glass-pill" onclick="closeSheet('matches-sheet')">Close</button>
+      </div>
+      <div id="matches-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- Blind Chat Sheet -->
+  <div class="sheet-bg" id="chat-sheet" onclick="bgClose(event, 'chat-sheet')">
+    <div class="sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <div>
+          <strong id="chat-name">Blind Chat</strong>
+          <div id="chat-sub" style="font-size:11px; color:var(--muted);"></div>
+        </div>
+        <button class="glass-pill" onclick="closeSheet('chat-sheet')">Close</button>
+      </div>
+      <div class="chat-box" id="chat-box"></div>
+      <div style="display:flex; gap:8px;">
+        <input class="input" id="chat-input" placeholder="Drop a message..." onkeydown="if(event.key==='Enter') sendMsg()" />
+        <button class="glass-pill" onclick="sendMsg()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Roast Sheet -->
+  <div class="sheet-bg" id="roast-sheet" onclick="bgClose(event, 'roast-sheet')">
+    <div class="sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <strong>Your Music Roast</strong>
+        <button class="glass-pill" onclick="closeSheet('roast-sheet')">Close</button>
+      </div>
+      <div style="background:#fafafa; color:#111; border-radius:16px; padding:18px; font-family:ui-monospace, monospace; font-size:12.5px; line-height:1.6;">
+        <div style="font-weight:800; font-size:15px; margin-bottom:6px;">hangme // receipt</div>
+        <div style="border-top:1px dashed #a1a1aa; margin:8px 0;"></div>
+        <div id="roast-text">Like ya Replay maar bro, roast yahin banega.</div>
+      </div>
+      <button class="copy-btn" onclick="copyRoast()">Copy Roast Card</button>
+    </div>
+  </div>
+
+  <!-- Drop Sheet -->
+  <div class="sheet-bg" id="drop-sheet" onclick="bgClose(event, 'drop-sheet')">
+    <div class="sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <strong>Drop a Vibe</strong>
+        <button class="glass-pill" onclick="closeSheet('drop-sheet')">Close</button>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <input class="input" id="search-input" placeholder="Search song or artist..." onkeydown="if(event.key==='Enter') searchSong()" />
+        <button class="glass-pill" onclick="searchSong()">Go</button>
+      </div>
+      <div id="search-results" style="display:flex; flex-direction:column; gap:8px; margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <audio id="audio" crossorigin="anonymous" loop></audio>
+
+  <script>
+    const seedQueries = ["The Weeknd", "Arijit Singh", "Anuv Jain", "AP Dhillon", "Pritam"];
+    const people = [
+      { name: "Riya", city: "Ahmedabad", init: "R" },
+      { name: "Kabir", city: "Mumbai", init: "K" },
+      { name: "Ananya", city: "Delhi", init: "A" }
+    ];
+
+    let tracks = [];
+    let currentIdx = 0;
+    let isMuted = true;
+    let likes = new Set();
+    let replays = {};
+    let matches = [];
+    let activeChat = null;
+    let lastTap = 0;
+    const audio = document.getElementById('audio');
+
+    const mutedSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+    const soundSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+    const heartSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+    const repeatSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`;
+
+    // Audio-Reactive Pulse Rings Canvas
+    const canvas = document.getElementById('viz');
+    const ctx = canvas.getContext('2d');
+    function resizeViz() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    resizeViz();
+    window.addEventListener('resize', resizeViz);
+    let phase = 0;
+    function drawViz() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cx = canvas.width / 2, cy = canvas.height / 2;
+      const active = !audio.paused && !isMuted;
+      phase += active ? 0.045 : 0.012;
+      for (let i = 0; i < 3; i++) {
+        const base = Math.min(cx, cy) * (0.48 + i * 0.16);
+        const pulse = active ? Math.sin(phase * (1.8 + i * 0.4)) * 18 : Math.sin(phase + i) * 4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, base + pulse, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(255,255,255,${active ? 0.11 - i * 0.028 : 0.04})`;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+      requestAnimationFrame(drawViz);
+    }
+    drawViz();
+
+    function updateMuteUI() {
+      document.getElementById('mute-icon').innerHTML = isMuted ? mutedSvg : soundSvg;
+      document.getElementById('mute-label').textContent = isMuted ? 'Unmute' : 'Sound On';
+    }
+    updateMuteUI();
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    async function loadTracks() {
+      const feed = document.getElementById('feed');
+      feed.innerHTML = '<div style="height:100dvh; display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,0.7); font-size:13px;">tuning vibes...</div>';
+      const res = await Promise.all(
+        seedQueries.map(q =>
+          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=3`)
+            .then(r => r.json()).then(d => d.results || [])
+        )
+      );
+      tracks = res.flat().filter(t => t.previewUrl).map(t => ({
+        id: t.trackId, title: t.trackName, artist: t.artistName,
+        art: (t.artworkUrl100 || '').replace('100x100', '600x600'),
+        preview: t.previewUrl
+      }));
+      renderFeed();
+    }
+
+    function renderFeed() {
+      const feed = document.getElementById('feed');
+      feed.innerHTML = tracks.map((t, i) => `
+        <section class="slide ${i === currentIdx ? 'in-view' : ''}" data-idx="${i}">
+          <div class="reel-card" onmousemove="tiltCard(event, this)" onmouseleave="resetTilt(this)" onclick="handleCardTap(event, ${t.id}, ${i})">
+            <img src="${t.art}" alt="${t.title}" />
+            <div class="spotlight"></div>
+            <div class="card-top">
+              <div class="vibe-badge"><span></span>${(i % 4) + 2} vibing now</div>
+              <div class="vinyl"></div>
+            </div>
+            <div class="card-meta">
+              <div class="meta-text">
+                <div class="title-row">
+                  <div class="track-title">${t.title}</div>
+                  <div class="eq"><i></i><i></i><i></i></div>
+                </div>
+                <div class="track-artist">${t.artist}</div>
+              </div>
+              <div class="card-actions">
+                <div class="act-wrap">
+                  <button class="rail-btn ${likes.has(t.id) ? 'liked' : ''}" id="like-btn-${t.id}" onclick="likeTrack(event, ${t.id}, ${i})">${heartSvg}</button>
+                  <div class="rail-count" id="like-cnt-${t.id}">${likes.has(t.id) ? 1 : 0}</div>
+                </div>
+                <div class="act-wrap">
+                  <button class="rail-btn" id="rep-btn-${t.id}" onclick="replayTrack(event, ${t.id}, ${i})">${repeatSvg}</button>
+                  <div class="rail-count" id="rep-cnt-${t.id}">${replays[t.id] || 0}</div>
+                </div>
+              </div>
+            </div>
+            <div class="card-progress" id="prog-${i}"></div>
+          </div>
+        </section>
+      `).join('');
+      observeSlides();
+      activateSlide(0);
+    }
+
+    function tiltCard(e, el) {
+      if (!el.closest('.slide.in-view')) return;
+      const r = el.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width;
+      const y = (e.clientY - r.top) / r.height;
+      el.style.transform = `scale(1) rotateY(${(x - 0.5) * 10}deg) rotateX(${-(y - 0.5) * 10}deg)`;
+      const spot = el.querySelector('.spotlight');
+      if (spot) { spot.style.setProperty('--mx', `${x * 100}%`); spot.style.setProperty('--my', `${y * 100}%`); }
+    }
+    function resetTilt(el) { el.style.transform = ''; }
+
+    function handleCardTap(e, id, idx) {
+      const now = Date.now();
+      if (now - lastTap < 280) {
+        if (!likes.has(id)) {
+          likes.add(id);
+          document.getElementById(`like-btn-${id}`)?.classList.add('liked');
+          document.getElementById(`like-cnt-${id}`).textContent = 1;
+          triggerMatch(tracks[idx]);
+          updateRoast();
+        }
+        spawnHearts(e.clientX, e.clientY);
+      } else { togglePlay(); }
+      lastTap = now;
+    }
+
+    function observeSlides() {
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          const slide = entry.target;
+          const idx = Number(slide.dataset.idx);
+          slide.classList.toggle('in-view', entry.isIntersecting);
+          if (entry.isIntersecting && idx !== currentIdx) activateSlide(idx);
+        });
+      }, { root: document.getElementById('feed'), threshold: 0.65 });
+      document.querySelectorAll('.slide').forEach(s => obs.observe(s));
+    }
+
+    function activateSlide(idx) {
+      document.querySelectorAll('.slide').forEach(s => s.classList.remove('playing'));
+      currentIdx = idx;
+      const t = tracks[idx];
+      if (!t) return;
+      document.getElementById('ambient-bg').style.backgroundImage = `url('${t.art}')`;
+      audio.src = t.preview;
+      audio.muted = isMuted;
+      if (!isMuted) {
+        audio.play().then(() => { document.querySelector(`.slide[data-idx="${idx}"]`)?.classList.add('playing'); }).catch(() => {});
+      }
+    }
+
+    function togglePlay() {
+      if (isMuted) { isMuted = false; audio.muted = false; updateMuteUI(); }
+      const slide = document.querySelector(`.slide[data-idx="${currentIdx}"]`);
+      if (audio.paused) { audio.play().catch(() => {}); slide?.classList.add('playing'); }
+      else { audio.pause(); slide?.classList.remove('playing'); }
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted; audio.muted = isMuted; updateMuteUI();
+      if (!isMuted) { audio.play().catch(() => {}); document.querySelector(`.slide[data-idx="${currentIdx}"]`)?.classList.add('playing'); }
+      else { document.querySelector(`.slide[data-idx="${currentIdx}"]`)?.classList.remove('playing'); }
+    }
+
+    audio.addEventListener('timeupdate', () => {
+      if (!audio.duration) return;
+      const bar = document.getElementById(`prog-${currentIdx}`);
+      if (bar) bar.style.width = `${(audio.currentTime / audio.duration) * 100}%`;
+    });
+
+    function spawnHearts(x, y) {
+      for (let i = 0; i < 6; i++) {
+        const el = document.createElement('div');
+        el.className = 'burst'; el.textContent = '♥';
+        el.style.left = `${x}px`; el.style.top = `${y}px`;
+        el.style.setProperty('--dx', `${(Math.random() - 0.5) * 120}px`);
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 900);
+      }
+    }
+
+    function likeTrack(e, id, idx) {
+      e.stopPropagation();
+      if (likes.has(id)) likes.delete(id);
+      else { likes.add(id); spawnHearts(e.clientX, e.clientY); triggerMatch(tracks[idx]); }
+      updateRoast();
+      e.currentTarget.classList.toggle('liked', likes.has(id));
+      document.getElementById(`like-cnt-${id}`).textContent = likes.has(id) ? 1 : 0;
+    }
+
+    function replayTrack(e, id, idx) {
+      e.stopPropagation();
+      const btn = document.getElementById(`rep-btn-${id}`);
+      btn.classList.remove('spin-once'); void btn.offsetWidth; btn.classList.add('spin-once');
+      replays[id] = (replays[id] || 0) + 1;
+      document.getElementById(`rep-cnt-${id}`).textContent = replays[id];
+      if (replays[id] >= 2) triggerMatch(tracks[idx]);
+      updateRoast();
+    }
+
+    function triggerMatch(track) {
+      if (matches.some(m => m.track.id === track.id)) return;
+      const p = people[Math.floor(Math.random() * people.length)];
+      const score = 82 + Math.floor(Math.random() * 16);
+      matches.unshift({ p, track, score, msgs: [{ from: 'them', text: `Same song "${track.title}"!! You have taste 😭` }] });
+      const badge = document.getElementById('match-badge');
+      badge.textContent = matches.length; badge.classList.add('show');
+      showToast(`Matched with ${p.name} • ${score}%`);
+      renderMatches();
+    }
+
+    function renderMatches() {
+      const box = document.getElementById('matches-list');
+      box.innerHTML = matches.length
+        ? matches.map((m, i) => `
+            <div class="row-card" style="cursor:pointer;" onclick="openChat(${i})">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div style="width:38px; height:38px; border-radius:50%; background:#27272a; display:flex; align-items:center; justify-content:center; font-weight:700;" class="${m.msgs.length < 10 ? 'blurred' : ''}">${m.p.init}</div>
+                <div>
+                  <div style="font-size:14px; font-weight:600;">${m.p.name} • ${m.p.city}</div>
+                  <div style="font-size:11.5px; color:var(--muted);">"${m.track.title}"</div>
+                </div>
+              </div>
+              <span style="font-family:monospace; font-size:12px;">${m.score}%</span>
+            </div>
+          `).join('')
+        : '<div style="font-size:13px; color:var(--muted);">Kisi bhi gaane pe Like ya 2× Replay maar — match unlock hoga!</div>';
+    }
+
+    function openChat(i) {
+      activeChat = matches[i];
+      closeAllSheets();
+      document.getElementById('chat-name').textContent = `${activeChat.p.name} • ${activeChat.score}%`;
+      document.getElementById('chat-sub').textContent = `${activeChat.msgs.length}/10 msgs to reveal photo`;
+      renderChat();
+      document.getElementById('chat-sheet').classList.add('open');
+    }
+
+    function renderChat() {
+      const box = document.getElementById('chat-box');
+      box.innerHTML = activeChat.msgs.map(m => `<div class="msg ${m.from}">${m.text}</div>`).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendMsg() {
+      const inp = document.getElementById('chat-input');
+      const val = inp.value.trim();
+      if (!val || !activeChat) return;
+      activeChat.msgs.push({ from: 'me', text: val });
+      inp.value = '';
+      document.getElementById('chat-sub').textContent = `${activeChat.msgs.length}/10 msgs to reveal photo`;
+      renderChat();
+    }
+
+    function updateRoast() {
+      const totalRep = Object.values(replays).reduce((a, b) => a + b, 0);
+      document.getElementById('roast-text').textContent =
+        likes.size + totalRep > 0
+          ? `Liked ${likes.size} tracks & looped ${totalRep}×. Repeating bangers at 2 AM won't text them back bro.`
+          : 'Like ya Replay maar bro, roast yahin banega.';
+    }
+
+    function copyRoast() {
+      navigator.clipboard.writeText(`hangme roast: ${document.getElementById('roast-text').textContent}`);
+      showToast('Roast copied!');
+    }
+
+    function openSheet(id) { closeAllSheets(); document.getElementById(id).classList.add('open'); if (id === 'matches-sheet') renderMatches(); }
+    function closeSheet(id) { document.getElementById(id).classList.remove('open'); }
+    function closeAllSheets() { document.querySelectorAll('.sheet-bg').forEach(s => s.classList.remove('open')); }
+    function bgClose(e, id) { if (e.target.id === id) closeSheet(id); }
+
+    async function searchSong() {
+      const q = document.getElementById('search-input').value.trim();
+      if (!q) return;
+      const box = document.getElementById('search-results');
+      box.innerHTML = '<div style="font-size:12px; color:var(--muted);">Searching...</div>';
+      const data = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=5`).then(r => r.json());
+      box.innerHTML = (data.results || []).filter(t => t.previewUrl).map(t => {
+        const obj = { id: t.trackId, title: t.trackName, artist: t.artistName, art: (t.artworkUrl100 || '').replace('100x100', '600x600'), preview: t.previewUrl };
+        return `
+          <div class="row-card" style="cursor:pointer;" onclick='addTrack(${JSON.stringify(obj).replace(/'/g, "&apos;")})'>
+            <div style="min-width:0;">
+              <div style="font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${t.trackName}</div>
+              <div style="font-size:11px; color:var(--muted);">${t.artistName}</div>
+            </div>
+            <span style="font-size:11px; font-weight:700;">+ ADD</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addTrack(t) {
+      tracks.unshift(t); closeAllSheets(); renderFeed();
+      document.getElementById('feed').scrollTo({ top: 0, behavior: 'smooth' });
+      showToast(`Dropped "${t.title}"`);
+    }
+
+    loadTracks();
+    renderMatches();
+  </script>
+</body>
+</html>
