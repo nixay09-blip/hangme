@@ -16,13 +16,33 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
-const isMobile = window.matchMedia('(max-width: 768px)').matches;
 
-const JUNK_WORDS = /\b(karaoke|tribute|lullaby|ringtone|8-bit|piano version|instrumental|made famous|cover|music box|soundalike|workout remix|sped up|slowed)\b/i;
+const JUNK_WORDS = /\b(karaoke|tribute|lullaby|ringtone|8-bit|piano version|instrumental|made famous|cover|music box|soundalike|workout remix|sped up|slowed|stuti|aarti|bhajan|chalisa|mantra|shloka|podcast|dialogue)\b|स्तुति|आरती|भजन|चालीसा|मंत्र/i;
 const LEGACY_UID = /^u_[a-z0-9]{6,}$/i;
 const CACHE_TTL_MS = 1000 * 60 * 60 * 6;
 const PRESENCE_TTL_MS = 1000 * 60 * 5;
 const VALID_VIBES = ['#LateNight', '#2AMSad', '#Punjabi', '#Indie'];
+
+function safeJson(key, fallback) {
+  try {
+    const v = localStorage.getItem(key);
+    return v ? JSON.parse(v) : fallback;
+  } catch (e) { return fallback; }
+}
+
+async function fetchJson(url, timeoutMs = 8000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function normalizeVibe(v) {
   if (VALID_VIBES.includes(v)) return v;
@@ -35,55 +55,54 @@ function normalizeVibe(v) {
 
 function getDynamicQueries(mood) {
   const Y = new Date().getFullYear();
-  const prevY = Y - 1;
   const map = {
     trending: [
-      `hindi latest ${Y}`, `punjabi hits ${Y}`, `bollywood ${Y}`, `india viral ${Y}`,
-      `anuv jain ${Y}`, `karan aujla ${Y}`, `arijit singh ${Y}`, `aditya rikhari ${Y}`,
-      `diljit dosanjh ${Y}`, `talwiinder ${Y}`, `vishal mishra ${Y}`, `hindi hits ${prevY}`
+      `arijit singh`, `karan aujla`, `anuv jain`, `aditya rikhari`,
+      `diljit dosanjh`, `sachin-jigar`, `vishal mishra`, `talwiinder`,
+      `the weeknd`, `pritam`, `ap dhillon`, `shreya ghoshal`, `mitraz`
     ],
     global: [
-      `pop hits ${Y}`, `viral hits ${Y}`, `hip hop ${Y}`, `the weeknd ${Y}`,
-      `billie eilish ${Y}`, `sabrina carpenter ${Y}`, `kendrick lamar ${Y}`,
-      `bruno mars ${Y}`, `sza ${Y}`, `tate mcrae ${Y}`, `chappell roan ${Y}`, `global hits ${prevY}`
+      `the weeknd`, `billie eilish`, `sabrina carpenter`, `kendrick lamar`,
+      `bruno mars`, `sza`, `tate mcrae`, `chappell roan`, `lady gaga`,
+      `frank ocean`, `arctic monkeys`, `chase atlantic`, `tame impala`
     ],
     sad: [
-      `hindi sad ${Y}`, `arijit singh sad ${Y}`, `anuv jain`, `aditya rikhari`,
-      `faheem abdullah`, `bayaan`, `maanu`, `joji ${Y}`, `cigarettes after sex`,
-      `vishal mishra sad`, `prateek kuhad`, `bollywood heartbreak ${Y}`
+      `arijit singh sad`, `anuv jain`, `aditya rikhari`, `faheem abdullah`,
+      `bayaan`, `maanu`, `joji`, `cigarettes after sex`, `vishal mishra`,
+      `prateek kuhad`, `kushagra`, `kaavish`, `kk`
     ],
     bollywood: [
-      `bollywood ${Y}`, `hindi film songs ${Y}`, `arijit singh ${Y}`, `pritam ${Y}`,
-      `sachin jigar ${Y}`, `vishal mishra ${Y}`, `sachet parampara ${Y}`,
-      `shreya ghoshal ${Y}`, `ar rahman ${Y}`, `bollywood hits ${prevY}`
+      `arijit singh`, `pritam`, `sachin-jigar`, `vishal mishra`,
+      `sachet-parampara`, `shreya ghoshal`, `a.r. rahman`, `mohit chauhan`,
+      `atif aslam`, `jubin nautiyal`, `amit trivedi`, `vishal-shekhar`
     ],
     punjabi: [
-      `punjabi ${Y}`, `karan aujla ${Y}`, `diljit dosanjh ${Y}`, `ap dhillon ${Y}`,
-      `shubh ${Y}`, `seedhe maut ${Y}`, `talwiinder ${Y}`, `guru randhawa ${Y}`,
-      `hanumankind ${Y}`, `indian hip hop ${Y}`, `divine ${Y}`, `kr$na ${Y}`
+      `karan aujla`, `diljit dosanjh`, `ap dhillon`, `shubh`,
+      `seedhe maut`, `talwiinder`, `guru randhawa`, `hanumankind`,
+      `divine`, `kr$na`, `hasan raheem`, `sidhu moose wala`, `prophec`
     ],
     indie: [
-      `indian indie ${Y}`, `aditya rikhari`, `anuv jain`, `mitraz`, `akshath`,
-      `hasan raheem ${Y}`, `bayaan`, `maanu`, `ritviz ${Y}`, `prateek kuhad`,
-      `the local train`, `when chai met toast`, `kaavish`
+      `aditya rikhari`, `anuv jain`, `mitraz`, `akshath`, `bayaan`,
+      `maanu`, `ritviz`, `prateek kuhad`, `the local train`,
+      `when chai met toast`, `kaavish`, `zaeden`, `osho jain`, `hasan raheem`
     ]
   };
-  return map[mood] || map.trending;
+  return (map[mood] || map.trending).map((q, i) => (i % 3 === 0 ? `${q} ${Y}` : q));
 }
 
-// ================= UNIQUE GENERATIVE SVG AVATARS =================
-const AVATAR_PALETTES = [
-  ['#181826', '#ff3b6b', '#ffffff'],
-  ['#0f1f1c', '#4ade80', '#07140f'],
-  ['#14182b', '#818cf8', '#ffffff'],
-  ['#22150e', '#fb923c', '#180c06'],
-  ['#0e1b26', '#38bdf8', '#08121a'],
-  ['#231224', '#f472b6', '#ffffff'],
-  ['#1f1c0e', '#facc15', '#141206'],
-  ['#0e2120', '#2dd4bf', '#071514'],
-  ['#1c1329', '#c084fc', '#ffffff'],
-  ['#251316', '#f87171', '#ffffff']
+// ================= MINIMAL GEOMETRIC GRADIENT IDENTITY BADGES =================
+const BADGE_PALETTES = [
+  ['#09090f', '#ff3b6b', '#ff8a5b'],
+  ['#081210', '#4ade80', '#2dd4bf'],
+  ['#0b0d1f', '#818cf8', '#38bdf8'],
+  ['#160b1c', '#e879f9', '#f43f5e'],
+  ['#171108', '#fbbf24', '#fb7185'],
+  ['#08141c', '#22d3ee', '#6366f1'],
+  ['#140d1f', '#a78bfa', '#34d399'],
+  ['#1a0d10', '#f87171', '#facc15']
 ];
+
+let svgIdSeq = 0;
 
 function hashSeed(str) {
   let h = 2166136261;
@@ -95,56 +114,52 @@ function hashSeed(str) {
 }
 
 function avatarSvg(handle, seed = 0) {
-  const key = `${cleanHandle(handle) || 'hangmee'}#${seed || 0}`;
+  const clean = cleanHandle(handle) || 'hangmee';
+  const key = `${clean}#${seed || 0}`;
   const h1 = hashSeed(key);
-  const h2 = hashSeed(key + ':face');
-  const [bg, accent, ink] = AVATAR_PALETTES[h1 % AVATAR_PALETTES.length];
-  const shapeType = (h1 >> 4) % 3;
-  const eyeType = h2 % 4;
-  const mouthType = (h2 >> 3) % 4;
-  const ox = ((h1 >> 8) % 9) - 4;
-  const oy = ((h1 >> 12) % 7) - 3;
-  const rot = (((h2 >> 8) % 24) - 12);
+  const h2 = hashSeed(key + ':geo');
+  const [bg, c1, c2] = BADGE_PALETTES[h1 % BADGE_PALETTES.length];
+  const uid = `hm${++svgIdSeq}`;
+  const pattern = h1 % 4;
+  const cx1 = 16 + (h1 % 32);
+  const cy1 = 16 + ((h1 >> 4) % 32);
+  const cx2 = 16 + (h2 % 32);
+  const cy2 = 16 + ((h2 >> 5) % 32);
+  const rot = (h2 % 6) * 30;
+  const letter = clean.slice(0, 1).toUpperCase();
 
-  let blob = '';
-  if (shapeType === 0) {
-    blob = `<rect x="${8 + ox}" y="${8 + oy}" width="48" height="48" rx="18" fill="${accent}" transform="rotate(${rot} 32 32)"/>`;
-  } else if (shapeType === 1) {
-    blob = `<circle cx="${32 + ox}" cy="${32 + oy}" r="24" fill="${accent}"/>`;
+  let geo = '';
+  if (pattern === 0) {
+    geo = `<circle cx="${cx1}" cy="${cy1}" r="26" fill="url(#${uid}a)" opacity="0.9"/>
+           <circle cx="${cx2}" cy="${cy2}" r="18" fill="${c2}" opacity="0.55"/>
+           <circle cx="32" cy="32" r="22" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>`;
+  } else if (pattern === 1) {
+    geo = `<rect x="-8" y="-8" width="80" height="80" fill="url(#${uid}a)" opacity="0.88"/>
+           <polygon points="32,8 56,52 8,52" fill="${bg}" opacity="0.38" transform="rotate(${rot} 32 32)"/>`;
+  } else if (pattern === 2) {
+    geo = `<circle cx="${cx1}" cy="${cy1}" r="30" fill="url(#${uid}a)" opacity="0.92"/>
+           <rect x="14" y="14" width="36" height="36" rx="10" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.4" transform="rotate(${rot} 32 32)"/>`;
   } else {
-    blob = `<rect x="${6 + ox}" y="${10 + oy}" width="52" height="44" rx="22" fill="${accent}" transform="rotate(${rot} 32 32)"/>`;
+    geo = `<rect width="64" height="64" fill="url(#${uid}a)"/>
+           <circle cx="${cx2}" cy="${cy2}" r="24" fill="${bg}" opacity="0.45"/>
+           <line x1="0" y1="${cy1}" x2="64" y2="${64 - cy1}" stroke="rgba(255,255,255,0.22)" stroke-width="1.3"/>`;
   }
 
-  let eyes = '';
-  const ex = 32 + Math.round(ox * 0.55);
-  const ey = 28 + Math.round(oy * 0.55);
-  if (eyeType === 0) {
-    eyes = `<circle cx="${ex - 7}" cy="${ey}" r="2.7" fill="${ink}"/><circle cx="${ex + 7}" cy="${ey}" r="2.7" fill="${ink}"/>`;
-  } else if (eyeType === 1) {
-    eyes = `<rect x="${ex - 11}" y="${ey - 2}" width="7" height="4" rx="2" fill="${ink}"/><rect x="${ex + 4}" y="${ey - 2}" width="7" height="4" rx="2" fill="${ink}"/>`;
-  } else if (eyeType === 2) {
-    eyes = `<circle cx="${ex - 7}" cy="${ey}" r="2.7" fill="${ink}"/><path d="M${ex + 4} ${ey} Q${ex + 7.5} ${ey - 4} ${ex + 11} ${ey}" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
-  } else {
-    eyes = `<path d="M${ex - 10} ${ey + 1} Q${ex - 7} ${ey - 3.5} ${ex - 4} ${ey + 1}" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/><path d="M${ex + 4} ${ey + 1} Q${ex + 7} ${ey - 3.5} ${ex + 10} ${ey + 1}" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
-  }
-
-  let mouth = '';
-  const my = ey + 10;
-  if (mouthType === 0) {
-    mouth = `<path d="M${ex - 6} ${my} Q${ex} ${my + 6} ${ex + 6} ${my}" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
-  } else if (mouthType === 1) {
-    mouth = `<path d="M${ex - 5} ${my + 1} Q${ex + 1} ${my + 4} ${ex + 6} ${my - 1}" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
-  } else if (mouthType === 2) {
-    mouth = `<line x1="${ex - 5}" y1="${my + 1}" x2="${ex + 5}" y2="${my + 1}" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
-  } else {
-    mouth = `<circle cx="${ex}" cy="${my + 1}" r="2.4" fill="${ink}"/>`;
-  }
-
-  return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="64" height="64" fill="${bg}"/>${blob}${eyes}${mouth}</svg>`;
+  return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="${uid}a" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="${c1}"/>
+        <stop offset="100%" stop-color="${c2}"/>
+      </linearGradient>
+    </defs>
+    <rect width="64" height="64" fill="${bg}"/>
+    ${geo}
+    <text x="32" y="38.5" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="21" font-weight="800" style="text-shadow:0 2px 8px rgba(0,0,0,0.45)">${esc(letter)}</text>
+  </svg>`;
 }
 
 // ================= STATE =================
-let me = JSON.parse(localStorage.getItem('hangmee_v2_me') || 'null');
+let me = safeJson('hangmee_v2_me', null);
 let currentMood = 'trending';
 let queryDeck = [];
 let queryPtr = 0;
@@ -153,9 +168,9 @@ let playToken = 0;
 let seenTrackIds = new Set();
 let seenSongKeys = new Set();
 let playedTrackIds = new Set();
-let recentHistory = JSON.parse(localStorage.getItem('hangmee_recent') || '[]');
-let blockedUsers = new Set(JSON.parse(localStorage.getItem('hangmee_blocked') || '[]'));
-let lastReadMap = JSON.parse(localStorage.getItem('hangmee_lastread') || '{}');
+let recentHistory = safeJson('hangmee_recent', []);
+let blockedUsers = new Set(safeJson('hangmee_blocked', []));
+let lastReadMap = safeJson('hangmee_lastread', {});
 let autoNext = localStorage.getItem('hangmee_autonext') === '1';
 let streakCount = 1;
 let signupAvatarSeed = Math.floor(Math.random() * 999);
@@ -185,10 +200,10 @@ let observer = null;
 let handleCheckTimer = null;
 const audio = document.getElementById('audio');
 
-// SVGs
+// SVGs (outline heart when unliked via .heart-svg)
 const mutedSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
 const soundSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
-const heartSvg = `<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+const heartSvg = `<svg class="heart-svg" width="17" height="17" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
 const commentSvg = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`;
 const repeatSvg = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`;
 const sendSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`;
@@ -199,13 +214,40 @@ const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'
 const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
 const cleanHandle = (raw) => String(raw || '').trim().replace(/^[!@]+/, '').toLowerCase().replace(/[^a-z0-9_.]/g, '');
 
+function primaryArtist(artist) {
+  return String(artist || '').toLowerCase().split(/[,&]|feat\.?|ft\.?| x /i)[0].replace(/[^a-z0-9]/g, '');
+}
+
+// Strict dedupe key (also catches spelling dupes like Paro vs Paaro)
 function songKey(title, artist) {
   const t = String(title || '').toLowerCase()
     .replace(/\(.*?\)|\[.*?\]/g, '')
     .replace(/\b(feat|ft|from|remastered|single|version|original|lofi|slowed|reverb)\b.*/g, '')
-    .replace(/[^a-z0-9]/g, '');
-  const a = String(artist || '').toLowerCase().split(/[,&]|feat/)[0].replace(/[^a-z0-9]/g, '');
-  return `${t}::${a}`;
+    .replace(/[^a-z0-9]/g, '')
+    .replace(/(.)\1+/g, '$1');
+  return `${t}::${primaryArtist(artist)}`;
+}
+
+// Spread artists so same artist never repeats back-to-back & cap max 2 per batch
+function diversifyTracks(list, maxPerArtist = 2) {
+  const counts = {};
+  const capped = [];
+  for (const t of list) {
+    const a = primaryArtist(t.artist) || 'x';
+    counts[a] = (counts[a] || 0) + 1;
+    if (counts[a] <= maxPerArtist) capped.push(t);
+  }
+  const result = [];
+  const pool = [...capped];
+  let lastA = tracks[tracks.length - 1] ? primaryArtist(tracks[tracks.length - 1].artist) : '';
+  while (pool.length) {
+    let pick = pool.findIndex(item => primaryArtist(item.artist) !== lastA);
+    if (pick === -1) pick = 0;
+    const [chosen] = pool.splice(pick, 1);
+    result.push(chosen);
+    lastA = primaryArtist(chosen.artist);
+  }
+  return result;
 }
 
 function daysSince(iso) {
@@ -235,7 +277,7 @@ async function hashPass(pass, handle) {
 function updateStreak() {
   const today = new Date().toISOString().slice(0, 10);
   const yest = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  const saved = JSON.parse(localStorage.getItem('hangmee_streak') || '{"date":"","count":0}');
+  const saved = safeJson('hangmee_streak', { date: '', count: 0 });
   if (saved.date === today) {
     streakCount = Math.max(1, saved.count);
   } else if (saved.date === yest) {
@@ -274,7 +316,6 @@ audio.addEventListener('error', () => {
   }
 });
 
-// Cancel pending single-tap if user starts scrolling
 document.getElementById('feed').addEventListener('scroll', () => {
   if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
 }, { passive: true });
@@ -304,7 +345,6 @@ function showToast(msg, onClick = null) {
 window.onToastClick = () => { if (toastAction) { toastAction(); document.getElementById('toast').classList.remove('show'); } };
 window.scrollToTopJam = () => document.getElementById('feed').scrollTo({ top: 0, behavior: 'smooth' });
 
-window.onCoverLoad = (img) => img.classList.add('loaded');
 window.onCoverErr = (img) => {
   const fb = img.dataset.fallback;
   if (fb && !img.dataset.tried) { img.dataset.tried = '1'; img.src = fb; }
@@ -421,8 +461,8 @@ function enterAppSession(userObj, unlockSound = false) {
     avatarSeed: Number(userObj.avatarSeed || 0)
   };
   localStorage.setItem('hangmee_v2_me', JSON.stringify(me));
-  likes = new Set(userObj.likes || JSON.parse(localStorage.getItem(`hangmee_likes_${me.handle}`) || '[]'));
-  replays = userObj.replays || JSON.parse(localStorage.getItem(`hangmee_replays_${me.handle}`) || '{}');
+  likes = new Set(userObj.likes || safeJson(`hangmee_likes_${me.handle}`, []));
+  replays = userObj.replays || safeJson(`hangmee_replays_${me.handle}`, {});
   if (Array.isArray(userObj.blocked)) {
     blockedUsers = new Set([...blockedUsers, ...userObj.blocked]);
     localStorage.setItem('hangmee_blocked', JSON.stringify([...blockedUsers]));
@@ -433,13 +473,11 @@ function enterAppSession(userObj, unlockSound = false) {
   if (unlockSound) { isMuted = false; audio.muted = false; updateTopToggles(); }
   startSession();
 
-  // Background cross-device profile sync
   getDoc(doc(db, 'users', me.handle)).then(snap => {
     if (!snap.exists() || !me) return;
     const d = snap.data();
     me = {
-      ...me,
-      name: d.name || me.name, city: d.city || me.city, insta: d.insta ?? me.insta,
+      ...me, name: d.name || me.name, city: d.city || me.city, insta: d.insta ?? me.insta,
       bio: d.bio ?? me.bio, vibe: normalizeVibe(d.vibe || me.vibe),
       avatarSeed: Number(d.avatarSeed ?? me.avatarSeed ?? 0)
     };
@@ -449,7 +487,6 @@ function enterAppSession(userObj, unlockSound = false) {
   }).catch(() => {});
 }
 
-// Clean Snapshot-Based Profile Dirty Tracking (Zero False Discard Prompts)
 function getProfileFormState() {
   return {
     name: document.getElementById('ep-name').value.trim(),
@@ -466,7 +503,10 @@ window.openProfileSheet = () => {
   if (!me) return;
   closeAllSheets(false);
   populateProfileForm();
-  document.getElementById('profile-sheet').classList.add('open');
+  const modal = document.getElementById('profile-sheet');
+  modal.classList.add('open');
+  const inner = modal.querySelector('.sheet');
+  if (inner) inner.scrollTop = 0;
 };
 
 function populateProfileForm() {
@@ -575,9 +615,6 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', clearPresence);
 
-if (!me?.handle) document.getElementById('auth-modal').classList.add('open');
-else enterAppSession(me, false);
-
 // ================= FRESHNESS-FIRST INFINITE JAMS ENGINE =================
 function resetQueryDeck(mood) {
   currentMood = mood;
@@ -610,12 +647,13 @@ function setupObserver() {
   }, { root: feed, threshold: 0.62 });
 }
 
+// Always use reliable Apple CDN 600x600 size (500x500 can 404 on some tracks!)
 function mapSearchTrack(t, source = 'viral', tag = '') {
   const rawArt = t.artworkUrl100 || '';
   const age = daysSince(t.releaseDate);
   return {
     id: String(t.trackId), title: t.trackName, artist: t.artistName,
-    art: rawArt.replace('100x100', isMobile ? '500x500' : '600x600'),
+    art: rawArt.replace('100x100bb', '600x600bb').replace('100x100', '600x600'),
     artSmall: rawArt, preview: t.previewUrl, trackViewUrl: t.trackViewUrl || '',
     releaseDate: t.releaseDate || '', ageDays: age, droppedBy: source,
     tag: tag || (age <= 150 ? 'NEW' : ''), likesCount: 0, replaysCount: 0
@@ -641,7 +679,7 @@ function parseRssEntries(entries, source) {
     const age = daysSince(rel);
     out.push({
       id: String(id), title, artist,
-      art: rawImg.replace(/\d+x\d+bb/, isMobile ? '500x500bb' : '600x600bb'),
+      art: rawImg.replace(/\d+x\d+bb/, '600x600bb'),
       artSmall: rawImg, preview, trackViewUrl: pageLink?.attributes?.href || '',
       releaseDate: rel, ageDays: age, droppedBy: source,
       tag: age <= 150 ? 'NEW' : '', likesCount: 0, replaysCount: 0
@@ -661,17 +699,15 @@ function prioritizeFresh(list) {
     else if (age <= 730) b2.push(s);
     else b3.push(s);
   }
-  return [...shuffle(b1), ...shuffle(b2), ...shuffle(b3), ...shuffle(heard)];
+  return diversifyTracks([...shuffle(b1), ...shuffle(b2), ...shuffle(b3), ...shuffle(heard)], 2);
 }
 
 async function fetchLiveCharts(country = 'in', count = 50, source = 'charts') {
-  try {
-    const data = await fetch(`https://itunes.apple.com/${country}/rss/topsongs/limit=${count}/json`).then(r => r.json());
-    return prioritizeFresh(parseRssEntries(data?.feed?.entry, source));
-  } catch (e) { return []; }
+  const data = await fetchJson(`https://itunes.apple.com/${country}/rss/topsongs/limit=${count}/json`);
+  return prioritizeFresh(parseRssEntries(data?.feed?.entry, source));
 }
 
-async function fetchFreshSearchBatch(moodRef, queryCount = 2) {
+async function fetchFreshSearchBatch(moodRef, queryCount = 3) {
   const country = moodRef === 'global' ? 'US' : 'IN';
   const picked = [];
   for (let i = 0; i < queryCount; i++) {
@@ -679,27 +715,23 @@ async function fetchFreshSearchBatch(moodRef, queryCount = 2) {
     picked.push(queryDeck[queryPtr++]);
   }
   const res = await Promise.all(
-    picked.map(q =>
-      fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=${country}&media=music&entity=song&limit=12`)
-        .then(r => r.json())
-        .then(d => (d.results || []).filter(r => r.previewUrl && r.trackName && !JUNK_WORDS.test(`${r.trackName} ${r.artistName}`)))
-        .catch(() => [])
-    )
+    picked.map(async q => {
+      const d = await fetchJson(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=${country}&media=music&entity=song&limit=10`);
+      return (d?.results || []).filter(r => r.previewUrl && r.trackName && !JUNK_WORDS.test(`${r.trackName} ${r.artistName}`));
+    })
   );
   return prioritizeFresh(res.flat().map(t => mapSearchTrack(t, moodRef === 'global' ? 'global' : 'viral')));
 }
 
 function readCache(mood) {
-  try {
-    const raw = JSON.parse(localStorage.getItem(`hangmee_v4_cache_${mood}`) || 'null');
-    if (!raw || (Date.now() - raw.ts) > CACHE_TTL_MS) return [];
-    return raw.items || [];
-  } catch (e) { return []; }
+  const raw = safeJson(`hangmee_v5_cache_${mood}`, null);
+  if (!raw || (Date.now() - raw.ts) > CACHE_TTL_MS) return [];
+  return raw.items || [];
 }
 function writeCache(mood, items) {
   try {
     if (!items.length) return;
-    localStorage.setItem(`hangmee_v4_cache_${mood}`, JSON.stringify({ ts: Date.now(), items: items.slice(0, 24) }));
+    localStorage.setItem(`hangmee_v5_cache_${mood}`, JSON.stringify({ ts: Date.now(), items: items.slice(0, 24) }));
   } catch (e) {}
 }
 
@@ -708,12 +740,19 @@ function renderSkeleton() {
 }
 window.retryLoad = () => loadInitialFeed();
 
+function resetFeedScrollTop() {
+  const feed = document.getElementById('feed');
+  feed.scrollTop = 0;
+  requestAnimationFrame(() => { feed.scrollTop = 0; });
+}
+
 async function loadInitialFeed() {
   const mySeq = ++loadSeq;
   const moodAtStart = currentMood;
   const feed = document.getElementById('feed');
   tracks = []; seenTrackIds.clear(); seenSongKeys.clear(); currentIdx = -1;
   dismissMatchPrompt();
+  resetFeedScrollTop();
 
   const sharedId = new URLSearchParams(location.search).get('track');
   let hasContent = false;
@@ -723,6 +762,7 @@ async function loadInitialFeed() {
     if (cached.length) {
       feed.innerHTML = '';
       appendTracks(prioritizeFresh(cached).slice(0, 8));
+      resetFeedScrollTop();
       activateSlide(0);
       hasContent = true;
     }
@@ -730,16 +770,15 @@ async function loadInitialFeed() {
   if (!hasContent) feed.innerHTML = renderSkeleton();
 
   if (sharedId) {
-    try {
-      const d = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(sharedId)}&country=IN`).then(r => r.json());
-      if (mySeq !== loadSeq) return;
-      if (d.results?.[0]?.previewUrl) {
-        feed.innerHTML = '';
-        appendTracks([mapSearchTrack(d.results[0], 'shared', 'SHARED')]);
-        activateSlide(0);
-        hasContent = true;
-      }
-    } catch (e) {}
+    const d = await fetchJson(`https://itunes.apple.com/lookup?id=${encodeURIComponent(sharedId)}&country=IN`);
+    if (mySeq !== loadSeq) return;
+    if (d?.results?.[0]?.previewUrl) {
+      feed.innerHTML = '';
+      appendTracks([mapSearchTrack(d.results[0], 'shared', 'SHARED')]);
+      resetFeedScrollTop();
+      activateSlide(0);
+      hasContent = true;
+    }
   }
 
   if (moodAtStart === 'drops') {
@@ -747,27 +786,34 @@ async function loadInitialFeed() {
     try {
       const snap = await getDocs(query(collection(db, 'tracks'), orderBy('createdAt', 'desc'), limit(25)));
       if (mySeq !== loadSeq) return;
-      const drops = snap.docs.map(d => ({ ...d.data(), docId: d.id, tag: 'DROP' })).filter(x => x.preview && x.id);
+      const drops = snap.docs.map(d => {
+        const x = d.data();
+        const art = (x.art || '').replace('500x500', '600x600');
+        return { ...x, art, docId: d.id, tag: 'DROP' };
+      }).filter(x => x.preview && x.id);
       feed.innerHTML = '';
       if (!drops.length) {
         feed.innerHTML = `<section class="slide in-view"><div class="skeleton-card" style="justify-content:center; align-items:center; text-align:center; color:var(--muted); font-size:13px;">Abhi koi drop nahi hai. Neeche Drop se add kar.</div></section>`;
         return;
       }
       appendTracks(drops);
+      resetFeedScrollTop();
       activateSlide(0);
-    } catch (e) {}
+    } catch (e) {
+      feed.innerHTML = `<section class="slide in-view"><div class="skeleton-card" style="justify-content:center; align-items:center; gap:12px;"><span class="sub-muted">Drops load nahi hue.</span><button class="glass-pill solid" style="padding:8px 16px;" onclick="retryLoad()">Retry</button></div></section>`;
+    }
     return;
   }
 
   let liveList = [];
   if (moodAtStart === 'trending') {
-    const [inCharts, freshYr] = await Promise.all([fetchLiveCharts('in', 50, 'viral'), fetchFreshSearchBatch('trending', 2)]);
+    const [inCharts, freshYr] = await Promise.all([fetchLiveCharts('in', 50, 'viral'), fetchFreshSearchBatch('trending', 3)]);
     liveList = prioritizeFresh([...inCharts, ...freshYr]);
   } else if (moodAtStart === 'global') {
     const [us, gb] = await Promise.all([fetchLiveCharts('us', 40, 'global'), fetchLiveCharts('gb', 20, 'global')]);
     liveList = prioritizeFresh([...us, ...gb]);
   } else {
-    liveList = await fetchFreshSearchBatch(moodAtStart, 2);
+    liveList = await fetchFreshSearchBatch(moodAtStart, 3);
   }
 
   if (mySeq !== loadSeq) return;
@@ -775,9 +821,12 @@ async function loadInitialFeed() {
     writeCache(moodAtStart, liveList);
     if (!hasContent) feed.innerHTML = '';
     appendTracks(liveList.slice(0, 18));
-    if (currentIdx === -1 && tracks.length) activateSlide(0);
+    if (currentIdx === -1 && tracks.length) {
+      resetFeedScrollTop();
+      activateSlide(0);
+    }
   } else if (!hasContent) {
-    feed.innerHTML = `<section class="slide in-view"><div class="skeleton-card" style="justify-content:center; align-items:center; gap:12px;"><span class="sub-muted">Load nahi hua.</span><button class="glass-pill solid" style="padding:8px 16px;" onclick="retryLoad()">Retry</button></div></section>`;
+    feed.innerHTML = `<section class="slide in-view"><div class="skeleton-card" style="justify-content:center; align-items:center; gap:12px;"><span class="sub-muted">Network slow hai — retry kar.</span><button class="glass-pill solid" style="padding:8px 16px;" onclick="retryLoad()">Retry</button></div></section>`;
   }
 }
 
@@ -789,13 +838,13 @@ async function loadMoreTracks() {
   try {
     let batch = [];
     if (moodAtStart === 'trending' && tracks.length < 70) {
-      const [ae, dyn] = await Promise.all([fetchLiveCharts('ae', 25, 'viral'), fetchFreshSearchBatch('trending', 2)]);
+      const [ae, dyn] = await Promise.all([fetchLiveCharts('ae', 25, 'viral'), fetchFreshSearchBatch('trending', 3)]);
       batch = prioritizeFresh([...dyn, ...ae]);
     } else if (moodAtStart === 'global' && tracks.length < 70) {
-      const [au, dyn] = await Promise.all([fetchLiveCharts('au', 25, 'global'), fetchFreshSearchBatch('global', 2)]);
+      const [au, dyn] = await Promise.all([fetchLiveCharts('au', 25, 'global'), fetchFreshSearchBatch('global', 3)]);
       batch = prioritizeFresh([...dyn, ...au]);
     } else {
-      batch = await fetchFreshSearchBatch(moodAtStart, 2);
+      batch = await fetchFreshSearchBatch(moodAtStart, 3);
     }
 
     if (mySeq !== loadSeq) return;
@@ -829,12 +878,13 @@ function appendTracks(newItems) {
     const repCnt = Math.max(t.replaysCount || 0, replays[t.id] || 0);
     const isRealDrop = t.droppedBy && !['viral', 'global', 'charts', 'shared', 'hangmee'].includes(t.droppedBy);
     const monogram = (t.title || 'H').slice(0, 1).toUpperCase();
+    const coverUrl = (t.art || t.artSmall || '').replace('500x500', '600x600');
 
     sec.innerHTML = `
       <div class="reel-card" onclick="handleCardTap(event, ${idx})">
         <div class="cover-wrap">
           <div class="cover-fallback">${esc(monogram)}</div>
-          <img class="cover" src="${esc(t.art)}" data-fallback="${esc(t.artSmall || '')}" alt="${esc(t.title)}" referrerpolicy="no-referrer" decoding="async" loading="${idx < 2 ? 'eager' : 'lazy'}" onload="onCoverLoad(this)" onerror="onCoverErr(this)" />
+          <img class="cover" src="${esc(coverUrl)}" data-fallback="${esc(t.artSmall || '')}" alt="${esc(t.title)}" referrerpolicy="no-referrer" decoding="async" loading="${idx < 3 ? 'eager' : 'lazy'}" onerror="onCoverErr(this)" />
         </div>
 
         <div class="big-heart" id="bheart-${idx}">♥</div>
@@ -891,14 +941,14 @@ function appendTracks(newItems) {
 }
 
 window.selectMood = async (mood, btn) => {
-  if (mood === currentMood) return;
+  if (mood === currentMood) { resetFeedScrollTop(); return; }
   if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
   document.querySelectorAll('.mood-pill').forEach(p => p.classList.remove('active'));
   btn.classList.add('active');
   btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   resetQueryDeck(mood);
   await loadInitialFeed();
-  document.getElementById('feed').scrollTo({ top: 0 });
+  resetFeedScrollTop();
 };
 
 function activateSlide(idx) {
@@ -983,7 +1033,7 @@ window.openFullSong = (e, idx) => {
   artEl.dataset.tried = '';
   artEl.dataset.fallback = t.artSmall || '';
   artEl.onerror = () => onCoverErr(artEl);
-  artEl.src = t.art || t.artSmall || '';
+  artEl.src = (t.art || t.artSmall || '').replace('500x500', '600x600');
 
   document.getElementById('fs-title').textContent = t.title;
   document.getElementById('fs-artist').textContent = t.artist;
@@ -993,7 +1043,10 @@ window.openFullSong = (e, idx) => {
   document.getElementById('fs-apple').href = t.trackViewUrl || `https://music.apple.com/in/search?term=${q}`;
 
   closeAllSheets(false);
-  document.getElementById('full-song-sheet').classList.add('open');
+  const sheet = document.getElementById('full-song-sheet');
+  sheet.classList.add('open');
+  const inner = sheet.querySelector('.sheet');
+  if (inner) inner.scrollTop = 0;
 };
 
 window.copyCurrentFullSongLink = () => {
@@ -1030,7 +1083,6 @@ function updateRadarBadge() {
 function listenFirestore() {
   unsubs.forEach(u => { try { u(); } catch (e) {} }); unsubs = [];
 
-  // Fixed New Live Drop listener: ONLY triggers when ANOTHER user actually adds a brand-new drop
   let dropsReady = false;
   const knownDropIds = new Set();
   try {
@@ -1045,9 +1097,7 @@ function listenFirestore() {
         if (ch.type === 'added' && !knownDropIds.has(ch.doc.id)) {
           knownDropIds.add(ch.doc.id);
           const data = ch.doc.data();
-          if (data?.droppedBy && data.droppedBy !== me?.handle) {
-            hasNewFromOther = true;
-          }
+          if (data?.droppedBy && data.droppedBy !== me?.handle) hasNewFromOther = true;
         }
       }
       if (hasNewFromOther && currentMood !== 'drops') {
@@ -1056,14 +1106,22 @@ function listenFirestore() {
     }));
   } catch (e) {}
 
+  // Deduplicate matches per user so Radar only shows ONE clean thread per person!
   try {
     unsubs.push(onSnapshot(query(collection(db, 'matches'), where('users', 'array-contains', me.handle)), (snap) => {
-      matches = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      const raw = snap.docs.map(d => ({ id: d.id, ...d.data() }))
         .filter(m => {
           const otherId = (m.users || []).find(u => u !== me.handle);
           return otherId && !LEGACY_UID.test(otherId) && otherId !== me.handle && !blockedUsers.has(otherId);
         })
         .sort((a, b) => (b.lastMsgAt || b.updatedAt || 0) - (a.lastMsgAt || a.updatedAt || 0));
+
+      const byUser = new Map();
+      for (const m of raw) {
+        const otherId = m.users.find(u => u !== me.handle);
+        if (!byUser.has(otherId)) byUser.set(otherId, m);
+      }
+      matches = [...byUser.values()];
       updateRadarBadge();
       if (document.getElementById('radar-sheet').classList.contains('open')) renderRadar();
     }));
@@ -1102,6 +1160,7 @@ function popBigHeart(idx) {
   h.classList.remove('pop'); void h.offsetWidth; h.classList.add('pop');
 }
 
+// Clean 300ms double-tap detection (never toggles pause on double-tap!)
 window.handleCardTap = (e, idx) => {
   if (tapTimer) {
     clearTimeout(tapTimer);
@@ -1113,7 +1172,7 @@ window.handleCardTap = (e, idx) => {
     tapTimer = setTimeout(() => {
       tapTimer = null;
       togglePlay(idx);
-    }, 240);
+    }, 300);
   }
 };
 
@@ -1154,7 +1213,7 @@ function syncUserStatsToCloud() {
 }
 
 window.likeTrack = async (e, idx, forceLike = false) => {
-  e.stopPropagation();
+  if (e?.stopPropagation) e.stopPropagation();
   const t = tracks[idx];
   if (!t || !me) return;
   const btn = document.getElementById(`like-btn-${idx}`);
@@ -1209,7 +1268,7 @@ async function recordVibeAndPrompt(t, type) {
     const snap = await getDocs(query(collection(db, 'vibes'), where('trackId', '==', t.id)));
     const others = snap.docs.map(d => d.data())
       .filter(v => v.v === 2 && v.handle && !LEGACY_UID.test(v.handle) && v.handle !== me.handle && !blockedUsers.has(v.handle))
-      .filter(v => !matches.some(m => m.roomId === [me.handle, v.handle].sort().join('_') + '_' + t.id))
+      .filter(v => !matches.some(m => (m.users || []).includes(v.handle)))
       .sort((a, b) => (b.at || 0) - (a.at || 0));
 
     if (others.length) {
@@ -1236,9 +1295,11 @@ window.dismissMatchPrompt = () => {
   document.getElementById('match-prompt')?.classList.remove('show');
 };
 
+// One clean persistent room per pair of users (no duplicate Radar threads!)
 async function createOrOpenMatch(otherHandle, otherName, otherCity, otherInsta, otherSeed, trackId, trackTitle, openNow = false) {
   if (!otherHandle || otherHandle === me.handle || LEGACY_UID.test(otherHandle) || blockedUsers.has(otherHandle)) return;
-  const roomId = [me.handle, otherHandle].sort().join('_') + '_' + trackId;
+  const existing = matches.find(m => (m.users || []).includes(otherHandle));
+  const roomId = existing ? existing.roomId : [me.handle, otherHandle].sort().join('_');
   const score = 85 + ((me.handle.length + otherHandle.length + (trackTitle || '').length) % 14);
   const matchObj = {
     v: 2, users: [me.handle, otherHandle],
@@ -1261,7 +1322,8 @@ window.openComments = (e, idx) => {
   activeCommentTrack = { track: t, idx };
   closeAllSheets(false);
   document.getElementById('comments-title').textContent = `Notes · ${t.title}`;
-  document.getElementById('comments-sheet').classList.add('open');
+  const sheet = document.getElementById('comments-sheet');
+  sheet.classList.add('open');
 
   if (commentsUnsub) commentsUnsub();
   const box = document.getElementById('comments-list');
@@ -1270,7 +1332,6 @@ window.openComments = (e, idx) => {
     const list = snap.docs.map(d => d.data()).filter(n => !blockedUsers.has(n.handle));
     window._lastNotes = list;
 
-    // Live-sync card badge & teaser
     const nCnt = document.getElementById(`note-cnt-${idx}`);
     const teaser = document.getElementById(`teaser-${idx}`);
     if (tracks[idx]?.id === t.id) {
@@ -1462,24 +1523,23 @@ window.searchSong = async () => {
   if (!q) return;
   const box = document.getElementById('search-results');
   box.innerHTML = '<div class="sub-muted" style="padding:8px 0;">Searching...</div>';
-  try {
-    const data = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=IN&media=music&entity=song&limit=6`).then(r => r.json());
-    lastSearchResults = (data.results || []).filter(t => t.previewUrl && !JUNK_WORDS.test(t.trackName)).map(t => mapSearchTrack(t, me?.handle || 'anon', 'DROP'));
-    box.innerHTML = lastSearchResults.length
-      ? lastSearchResults.map((t, idx) => `
-          <div class="row-card clickable" onclick="dropTrack(${idx})">
-            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-              <img class="mini-art" src="${esc(t.artSmall || t.art)}" alt="" referrerpolicy="no-referrer" />
-              <div class="minw0">
-                <div class="ellipsis" style="font-size:13.5px; font-weight:700;">${esc(t.title)}</div>
-                <div class="sub-muted ellipsis">${esc(t.artist)}</div>
-              </div>
+  const data = await fetchJson(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=IN&media=music&entity=song&limit=6`);
+  if (!data) { box.innerHTML = '<div class="sub-muted">Search error — retry kar.</div>'; return; }
+  lastSearchResults = (data.results || []).filter(t => t.previewUrl && !JUNK_WORDS.test(t.trackName)).map(t => mapSearchTrack(t, me?.handle || 'anon', 'DROP'));
+  box.innerHTML = lastSearchResults.length
+    ? lastSearchResults.map((t, idx) => `
+        <div class="row-card clickable" onclick="dropTrack(${idx})">
+          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+            <img class="mini-art" src="${esc(t.artSmall || t.art)}" data-fallback="${esc(t.art)}" alt="" referrerpolicy="no-referrer" onerror="onCoverErr(this)" />
+            <div class="minw0">
+              <div class="ellipsis" style="font-size:13.5px; font-weight:700;">${esc(t.title)}</div>
+              <div class="sub-muted ellipsis">${esc(t.artist)}</div>
             </div>
-            <span style="font-size:11px; font-weight:800; padding:6px 10px; border-radius:999px; background:#fff; color:#09090b; flex-shrink:0;">Drop</span>
           </div>
-        `).join('')
-      : '<div class="sub-muted">Koi song nahi mila.</div>';
-  } catch (e) { box.innerHTML = '<div class="sub-muted">Search error.</div>'; }
+          <span style="font-size:11px; font-weight:800; padding:6px 10px; border-radius:999px; background:#fff; color:#09090b; flex-shrink:0;">Drop</span>
+        </div>
+      `).join('')
+    : '<div class="sub-muted">Koi song nahi mila.</div>';
 };
 
 window.dropTrack = async (idx) => {
@@ -1543,7 +1603,10 @@ function setActiveNav(navId) {
 }
 window.openSheet = (id, navId) => {
   closeAllSheets(false);
-  document.getElementById(id).classList.add('open');
+  const el = document.getElementById(id);
+  el.classList.add('open');
+  const inner = el.querySelector('.sheet');
+  if (inner) inner.scrollTop = 0;
   if (navId) setActiveNav(navId);
   if (id === 'radar-sheet') renderRadar();
   if (id === 'roast-sheet') updateRoast();
@@ -1561,3 +1624,12 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowUp') { e.preventDefault(); feed.scrollBy({ top: -feed.clientHeight, behavior: 'smooth' }); }
   if (e.key === ' ') { e.preventDefault(); togglePlay(); }
 });
+
+// ================= SAFE BOOT =================
+try {
+  if (!me?.handle) document.getElementById('auth-modal').classList.add('open');
+  else enterAppSession(me, false);
+} catch (e) {
+  localStorage.removeItem('hangmee_v2_me');
+  document.getElementById('auth-modal').classList.add('open');
+}
