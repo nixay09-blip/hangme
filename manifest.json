@@ -1,0 +1,17 @@
+{
+  "name": "hangmee — jams & strangers",
+  "short_name": "hangmee",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050507",
+  "theme_color": "#050507",
+  "description": "Infinite live viral jams that turn strangers into friends.",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
