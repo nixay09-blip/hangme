@@ -5,16 +5,16 @@
   "display": "standalone",
   "background_color": "#050507",
   "theme_color": "#050507",
-  "description": "Infinite live viral jams that turn strangers into friends.",
+  "description": "Infinite viral jams that turn strangers into friends.",
   "icons": [
     {
-      "src": "/logo.svg?v=2",
+      "src": "/logo.svg?v=3",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/logo.svg?v=2",
+      "src": "/logo.svg?v=3",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable"
