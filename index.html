@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#050507" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="icon" type="image/svg+xml" href="/logo.svg?v=2" />
-  <link rel="apple-touch-icon" href="/logo.svg?v=2" />
+  <link rel="icon" type="image/svg+xml" href="/logo.svg?v=3" />
+  <link rel="apple-touch-icon" href="/logo.svg?v=3" />
   <link rel="manifest" href="/manifest.json" />
   <title>hangmee</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <div class="aurora-wrap">
@@ -22,7 +22,10 @@
   <div class="vignette"></div>
 
   <div class="app">
-    <button class="new-drop-pill" id="new-drop-pill" onclick="jumpToTopDrop()">↑ New live drop</button>
+    <button class="new-drop-pill" id="new-drop-pill" onclick="jumpToTopDrop()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+      <span>New live drop</span>
+    </button>
 
     <header class="top-wrap">
       <div class="topbar">
@@ -56,7 +59,6 @@
       </nav>
     </header>
 
-    <!-- Initial skeleton prevents blank screen on slow load -->
     <main class="feed" id="feed">
       <section class="slide in-view">
         <div class="skeleton-card">
@@ -70,7 +72,9 @@
       <div class="mp-text" id="mp-text">!user also vibed on this</div>
       <div class="mp-actions">
         <button class="mp-btn primary" onclick="acceptMatchPrompt()">Match</button>
-        <button class="mp-btn" onclick="dismissMatchPrompt()">×</button>
+        <button class="mp-btn icon" onclick="dismissMatchPrompt()" aria-label="Dismiss">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
     </div>
 
@@ -80,34 +84,41 @@
           <span class="icon-box">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
           </span>
-          Jams
+          <span>Jams</span>
         </button>
         <button class="dock-btn" id="nav-radar" onclick="openSheet('radar-sheet', 'nav-radar')">
           <span class="icon-box">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             <span class="badge-dot" id="match-badge"></span>
           </span>
-          Radar
+          <span>Radar</span>
         </button>
         <button class="dock-btn" id="nav-roast" onclick="openSheet('roast-sheet', 'nav-roast')">
           <span class="icon-box">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="12" y2="15"/></svg>
           </span>
-          Roast
+          <span>Roast</span>
         </button>
         <button class="dock-btn" id="nav-drop" onclick="openSheet('drop-sheet', 'nav-drop')">
           <span class="icon-box">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
           </span>
-          Drop
+          <span>Drop</span>
         </button>
       </div>
     </div>
   </div>
 
-  <div class="kb-hint">↑ ↓ jams · space play</div>
+  <!-- Desktop Smooth Step Navigation -->
+  <div class="desk-nav" aria-label="Scroll jams">
+    <button class="desk-btn" onclick="stepFeed(-1)" title="Previous jam">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+    </button>
+    <button class="desk-btn" onclick="stepFeed(1)" title="Next jam">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+  </div>
 
-  <!-- Top-level Toast (always above sheets & modals) -->
   <div class="toast" id="toast" onclick="onToastClick()"></div>
 
   <!-- AUTH MODAL -->
@@ -133,8 +144,8 @@
         <div class="avatar-picker-row">
           <div class="avatar lg" id="su-avatar-preview"></div>
           <div class="minw0">
-            <div class="av-label">Identity badge</div>
-            <div class="sub-muted">Unique per !handle</div>
+            <div class="av-label">Your avatar</div>
+            <div class="sub-muted">Unique sketch per user</div>
           </div>
           <button class="glass-pill" type="button" onclick="shuffleSignupAvatar()">Shuffle</button>
         </div>
@@ -150,6 +161,13 @@
         <input class="input mb10" id="su-city" placeholder="City" maxlength="24" />
         <input class="input mb10" id="su-insta" placeholder="Instagram (optional, unlocks in chat)" maxlength="30" />
 
+        <label class="field-label" style="margin-top:4px;">Gender (for better vibe matches)</label>
+        <div class="seg-tabs three mb10" id="su-gender">
+          <button type="button" class="seg-btn active" data-val="male" onclick="pickGender('#su-gender', this)">Male</button>
+          <button type="button" class="seg-btn" data-val="female" onclick="pickGender('#su-gender', this)">Female</button>
+          <button type="button" class="seg-btn" data-val="other" onclick="pickGender('#su-gender', this)">Other</button>
+        </div>
+
         <div class="vibe-chips" id="su-vibes">
           <span class="chip selected" onclick="pickVibe('#su-vibes', this)">#LateNight</span>
           <span class="chip" onclick="pickVibe('#su-vibes', this)">#2AMSad</span>
@@ -157,7 +175,7 @@
           <span class="chip" onclick="pickVibe('#su-vibes', this)">#Indie</span>
         </div>
 
-        <button class="btn-primary" id="su-btn" onclick="submitSignup()">Continue →</button>
+        <button class="btn-primary" id="su-btn" onclick="submitSignup()">Continue</button>
       </div>
 
       <div id="form-login" style="display:none;">
@@ -167,7 +185,7 @@
         </div>
         <input class="input mb12" id="li-pass" type="password" placeholder="Passcode" maxlength="32" onkeydown="if(event.key==='Enter') submitLogin()" />
         <div class="handle-status err" id="li-err"></div>
-        <button class="btn-primary" id="li-btn" onclick="submitLogin()">Login →</button>
+        <button class="btn-primary" id="li-btn" onclick="submitLogin()">Login</button>
       </div>
     </div>
   </div>
@@ -190,10 +208,10 @@
       </div>
 
       <div class="fs-grid">
-        <a id="fs-ytm" class="fs-link" target="_blank" rel="noopener">YouTube Music ↗</a>
-        <a id="fs-spotify" class="fs-link" target="_blank" rel="noopener">Spotify ↗</a>
-        <a id="fs-yt" class="fs-link" target="_blank" rel="noopener">YouTube ↗</a>
-        <a id="fs-apple" class="fs-link" target="_blank" rel="noopener">Apple Music ↗</a>
+        <a id="fs-ytm" class="fs-link" target="_blank" rel="noopener"><span>YouTube Music</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></a>
+        <a id="fs-spotify" class="fs-link" target="_blank" rel="noopener"><span>Spotify</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></a>
+        <a id="fs-yt" class="fs-link" target="_blank" rel="noopener"><span>YouTube</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></a>
+        <a id="fs-apple" class="fs-link" target="_blank" rel="noopener"><span>Apple Music</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></a>
       </div>
 
       <button class="btn-secondary" style="margin-top:12px;" onclick="copyCurrentFullSongLink()">Copy Jam Link</button>
@@ -216,7 +234,7 @@
       </div>
 
       <div class="btn-row mb12" style="margin-top:0;">
-        <button class="btn-secondary" type="button" onclick="shuffleEditAvatar()">Shuffle Badge</button>
+        <button class="btn-secondary" type="button" onclick="shuffleEditAvatar()">Shuffle Avatar</button>
         <button class="btn-secondary" type="button" onclick="shareApp()">Share App</button>
       </div>
 
@@ -236,6 +254,13 @@
 
       <label class="field-label">Instagram (unlocks after 10 msgs)</label>
       <input class="input" id="ep-insta" placeholder="without @" maxlength="30" oninput="checkDirty()" />
+
+      <label class="field-label">Gender</label>
+      <div class="seg-tabs three" id="ep-gender" style="margin-bottom:8px;">
+        <button type="button" class="seg-btn" data-val="male" onclick="pickGender('#ep-gender', this); checkDirty()">Male</button>
+        <button type="button" class="seg-btn" data-val="female" onclick="pickGender('#ep-gender', this); checkDirty()">Female</button>
+        <button type="button" class="seg-btn" data-val="other" onclick="pickGender('#ep-gender', this); checkDirty()">Other</button>
+      </div>
 
       <label class="field-label">Vibe</label>
       <div class="vibe-chips" id="ep-vibes">
@@ -266,7 +291,7 @@
         <h3>Radar</h3>
         <button class="glass-pill" onclick="closeAllSheets()">Close</button>
       </div>
-      <div class="sec-label">Active now (last 5m)</div>
+      <div class="sec-label">Active now (vibe matched)</div>
       <div class="strangers-strip" id="live-strangers"></div>
       <div class="sec-label">Blind Chats</div>
       <div id="matches-list" class="stack10"></div>
@@ -341,6 +366,7 @@
         <div class="receipt-row"><span>LIKED JAMS</span><strong id="r-likes">0</strong></div>
         <div class="receipt-row"><span>REPLAYS</span><strong id="r-replays">0</strong></div>
         <div class="receipt-row"><span>MATCHES</span><strong id="r-matches">0</strong></div>
+        <div class="receipt-row"><span>TOP VIBE</span><strong id="r-topvibe">MIXED</strong></div>
         <div class="receipt-dash"></div>
         <div id="roast-text" style="font-weight:500;">Thoda scroll kar aur Like/Replay maar, roast yahin banega.</div>
         <div class="receipt-dash"></div>
@@ -367,6 +393,6 @@
   </div>
 
   <audio id="audio" preload="auto"></audio>
-  <script type="module" src="app.js?v=5"></script>
+  <script type="module" src="app.js?v=6"></script>
 </body>
 </html>
