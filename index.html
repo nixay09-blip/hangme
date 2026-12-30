@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#050507" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
-  <link rel="apple-touch-icon" href="/logo.svg" />
+  <link rel="icon" type="image/svg+xml" href="/logo.svg?v=2" />
+  <link rel="apple-touch-icon" href="/logo.svg?v=2" />
   <link rel="manifest" href="/manifest.json" />
   <title>hangmee</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,7 +25,6 @@
     <div class="toast" id="toast" onclick="onToastClick()"></div>
     <button class="new-drop-pill" id="new-drop-pill" onclick="jumpToTopDrop()">↑ New live drop</button>
 
-    <!-- Minimal Top Bar -->
     <header class="top-wrap">
       <div class="topbar">
         <div class="brand" onclick="scrollToTopJam()" title="hangmee">
@@ -43,7 +42,7 @@
           <button class="icon-pill" id="mute-btn" onclick="toggleMute()" title="Toggle sound">
             <span id="mute-icon"></span>
           </button>
-          <button class="profile-btn" id="top-profile-btn" onclick="openProfileSheet()" title="Profile" style="display:none;">?</button>
+          <button class="profile-btn" id="top-profile-btn" onclick="openProfileSheet()" title="Profile" style="display:none;"></button>
         </div>
       </div>
 
@@ -58,10 +57,8 @@
       </nav>
     </header>
 
-    <!-- Infinite Jams Feed -->
     <main class="feed" id="feed"></main>
 
-    <!-- Opt-In Match Prompt (No Auto-Match Spam) -->
     <div class="match-prompt" id="match-prompt">
       <div class="mp-text" id="mp-text">!user also vibed on this</div>
       <div class="mp-actions">
@@ -70,7 +67,6 @@
       </div>
     </div>
 
-    <!-- Slim Bottom Dock -->
     <div class="dock-wrap">
       <div class="dock">
         <button class="dock-btn active" id="nav-feed" onclick="closeAllSheets()">
@@ -124,6 +120,15 @@
       </div>
 
       <div id="form-signup">
+        <div class="avatar-picker-row">
+          <div class="avatar lg" id="su-avatar-preview"></div>
+          <div class="minw0">
+            <div class="av-label">Unique avatar</div>
+            <div class="sub-muted">Auto-generated from !handle</div>
+          </div>
+          <button class="glass-pill" type="button" onclick="shuffleSignupAvatar()">Shuffle</button>
+        </div>
+
         <div class="handle-field">
           <span class="bang-prefix">!</span>
           <input class="input" id="su-handle" placeholder="username" maxlength="18" oninput="onHandleInput()" autocomplete="off" />
@@ -190,18 +195,24 @@
     <div class="sheet">
       <div class="sheet-handle"></div>
       <div class="sheet-head">
-        <div>
-          <h3 id="prof-handle-title" class="mono">!user</h3>
-          <div id="prof-stats-sub" class="sub-muted">Day 1 streak · Night Owl</div>
+        <div style="display:flex; align-items:center; gap:11px; min-width:0;">
+          <div class="avatar lg" id="ep-avatar-preview"></div>
+          <div class="minw0">
+            <h3 id="prof-handle-title" class="mono ellipsis">!user</h3>
+            <div id="prof-stats-sub" class="sub-muted ellipsis">Day 1 streak</div>
+          </div>
         </div>
         <button class="glass-pill" onclick="tryCloseProfile()">Close</button>
       </div>
 
-      <button class="btn-secondary mb12" onclick="shareApp()">Share hangmee link</button>
+      <div class="btn-row mb12" style="margin-top:0;">
+        <button class="btn-secondary" type="button" onclick="shuffleEditAvatar()">Shuffle Avatar</button>
+        <button class="btn-secondary" type="button" onclick="shareApp()">Share App</button>
+      </div>
 
       <div class="unsaved-bar" id="unsaved-bar">
         <span>Unsaved changes</span>
-        <button class="link-warn" onclick="discardProfileEdits()">Discard</button>
+        <button class="link-warn" onclick="discardAndCloseProfile()">Discard & Close</button>
       </div>
 
       <label class="field-label">Name</label>
@@ -274,7 +285,7 @@
       <div class="sheet-handle"></div>
       <div class="sheet-head" style="margin-bottom:6px;">
         <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-          <div class="avatar blurred" id="chat-avatar">?</div>
+          <div class="avatar blurred" id="chat-avatar"></div>
           <div class="minw0">
             <h3 id="chat-name" class="mono ellipsis">!stranger</h3>
             <div id="chat-sub" class="sub-muted ellipsis"></div>
