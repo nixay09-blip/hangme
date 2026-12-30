@@ -16,75 +16,57 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+const isMobile = window.matchMedia('(max-width: 768px)').matches;
 
-// Fresh Insta Reels India + Global Viral Pools (strictly matched to originals)
-const MOOD_POOLS = {
-  trending: [
-    ["Sahiba", "Aditya Rikhari"], ["Jo Tum Mere Ho", "Anuv Jain"], ["Finding Her", "Kushagra"],
-    ["Jhol", "Maanu"], ["Paro", "Aditya Rikhari"], ["Ishq", "Faheem Abdullah"],
-    ["Raanjhan", "Parampara Tandon"], ["Die With A Smile", "Lady Gaga"], ["APT.", "ROSÉ"],
-    ["Tauba Tauba", "Karan Aujla"], ["Winning Speech", "Karan Aujla"], ["Blue", "yung kai"],
-    ["Timeless", "The Weeknd"], ["Maand", "Bayaan"], ["Aaj Ki Raat", "Sachin-Jigar"],
-    ["Wavy", "Karan Aujla"], ["Husn", "Anuv Jain"], ["Birds of a Feather", "Billie Eilish"],
-    ["Sailor Song", "Gigi Perez"], ["Qatal", "Guru Randhawa"], ["Softly", "Karan Aujla"],
-    ["Millionaire", "Yo Yo Honey Singh"], ["Sajni", "Arijit Singh"], ["Ordinary", "Alex Warren"],
-    ["Luther", "Kendrick Lamar"], ["Big Dawgs", "Hanumankind"], ["Akhiyaan Gulaab", "Mitraz"],
-    ["Nadaniyan", "Akshath"], ["Ranjheya Ve", "Zain Zohaib"], ["Espresso", "Sabrina Carpenter"],
-    ["Khayaal", "Talwiinder"], ["O Maahi", "Arijit Singh"], ["Pehle Bhi Main", "Vishal Mishra"]
-  ],
-  global: [
-    ["Die With A Smile", "Lady Gaga"], ["APT.", "ROSÉ"], ["Birds of a Feather", "Billie Eilish"],
-    ["Timeless", "The Weeknd"], ["Blue", "yung kai"], ["Sailor Song", "Gigi Perez"],
-    ["Ordinary", "Alex Warren"], ["Luther", "Kendrick Lamar"], ["Espresso", "Sabrina Carpenter"],
-    ["Messy", "Lola Young"], ["End of Beginning", "Djo"], ["Not Like Us", "Kendrick Lamar"],
-    ["Good Luck, Babe!", "Chappell Roan"], ["Please Please Please", "Sabrina Carpenter"],
-    ["Beautiful Things", "Benson Boone"], ["Too Sweet", "Hozier"], ["Taste", "Sabrina Carpenter"],
-    ["Million Dollar Baby", "Tommy Richman"], ["We Can't Be Friends", "Ariana Grande"],
-    ["Snooze", "SZA"], ["Greedy", "Tate McRae"], ["Water", "Tyla"], ["Lose Control", "Teddy Swims"],
-    ["Starboy", "The Weeknd"], ["Blinding Lights", "The Weeknd"]
-  ],
-  sad: [
-    ["Jo Tum Mere Ho", "Anuv Jain"], ["Finding Her", "Kushagra"], ["Husn", "Anuv Jain"],
-    ["Ishq", "Faheem Abdullah"], ["Jhol", "Maanu"], ["Raanjhan", "Parampara Tandon"],
-    ["Maand", "Bayaan"], ["Blue", "yung kai"], ["Glimpse of Us", "Joji"],
-    ["Apocalypse", "Cigarettes After Sex"], ["Channa Mereya", "Arijit Singh"],
-    ["Agar Tum Saath Ho", "Arijit Singh"], ["Baarishein", "Anuv Jain"],
-    ["Kasoor", "Prateek Kuhad"], ["Kya Mujhe Pyaar Hai", "KK"], ["Tu Hi Haqeeqat", "Pritam"],
-    ["Faasle", "Aditya Rikhari"], ["Aaoge Tum Kabhi", "The Local Train"]
-  ],
-  bollywood: [
-    ["Aaj Ki Raat", "Sachin-Jigar"], ["Sajni", "Arijit Singh"], ["O Maahi", "Arijit Singh"],
-    ["Chaleya", "Arijit Singh"], ["Satranga", "Arijit Singh"], ["Pehle Bhi Main", "Vishal Mishra"],
-    ["Ve Kamleya", "Arijit Singh"], ["Apna Bana Le", "Arijit Singh"], ["Kesariya", "Arijit Singh"],
-    ["Raataan Lambiyan", "Jubin Nautiyal"], ["Tum Se Hi", "Mohit Chauhan"], ["Shayad", "Pritam"],
-    ["Kun Faya Kun", "A.R. Rahman"], ["Subhanallah", "Pritam"], ["Badtameez Dil", "Pritam"],
-    ["Zara Sa", "KK"], ["Tere Vaaste", "Sachin-Jigar"], ["Heeriye", "Jasleen Royal"]
-  ],
-  punjabi: [
-    ["Tauba Tauba", "Karan Aujla"], ["Wavy", "Karan Aujla"], ["Winning Speech", "Karan Aujla"],
-    ["Softly", "Karan Aujla"], ["Millionaire", "Yo Yo Honey Singh"], ["Qatal", "Guru Randhawa"],
-    ["Hass Hass", "Diljit Dosanjh"], ["Lover", "Diljit Dosanjh"], ["Excuses", "AP Dhillon"],
-    ["With You", "AP Dhillon"], ["Cheques", "Shubh"], ["One Love", "Shubh"],
-    ["Big Dawgs", "Hanumankind"], ["Khatta Flow", "Seedhe Maut"], ["Nanchaku", "Seedhe Maut"],
-    ["Khayaal", "Talwiinder"], ["Wishes", "Hasan Raheem"], ["295", "Sidhu Moose Wala"]
-  ],
-  indie: [
-    ["Sahiba", "Aditya Rikhari"], ["Paro", "Aditya Rikhari"], ["Jo Tum Mere Ho", "Anuv Jain"],
-    ["Alag Aasmaan", "Anuv Jain"], ["Co2", "Prateek Kuhad"], ["Choo Lo", "The Local Train"],
-    ["Akhiyaan Gulaab", "Mitraz"], ["Nadaniyan", "Akshath"], ["Jhol", "Maanu"],
-    ["Maand", "Bayaan"], ["Udd Gaye", "Ritviz"], ["Khoj", "When Chai Met Toast"],
-    ["Faasle", "Aditya Rikhari"], ["Tere Pyaar Mein", "Kaavish"], ["Finding Her", "Kushagra"]
-  ]
-};
-
-const JUNK_WORDS = /\b(karaoke|tribute|lullaby|ringtone|8-bit|piano version|instrumental|made famous|cover|music box|soundalike|workout remix)\b/i;
+const JUNK_WORDS = /\b(karaoke|tribute|lullaby|ringtone|8-bit|piano version|instrumental|made famous|cover|music box|soundalike|workout remix|sped up|slowed)\b/i;
 const LEGACY_UID = /^u_[a-z0-9]{6,}$/i;
+const CACHE_TTL_MS = 1000 * 60 * 60 * 6; // Auto-refresh viral cache every 6 hours
+
+// Dynamic year-aware search queries (automatically updates from 2026 -> 2027 -> 2028+)
+function getDynamicQueries(mood) {
+  const Y = new Date().getFullYear();
+  const prevY = Y - 1;
+  const map = {
+    trending: [
+      `hindi viral ${Y}`, `punjabi hits ${Y}`, `bollywood latest ${Y}`, `india top songs ${Y}`,
+      `anuv jain ${Y}`, `karan aujla ${Y}`, `arijit singh ${Y}`, `aditya rikhari ${Y}`,
+      `diljit dosanjh ${Y}`, `talwiinder ${Y}`, `vishal mishra ${Y}`, `hindi hits ${prevY}`
+    ],
+    global: [
+      `pop hits ${Y}`, `viral hits ${Y}`, `hip hop ${Y}`, `the weeknd ${Y}`,
+      `billie eilish ${Y}`, `sabrina carpenter ${Y}`, `kendrick lamar ${Y}`,
+      `bruno mars ${Y}`, `sza ${Y}`, `tate mcrae ${Y}`, `chappell roan ${Y}`, `global viral ${prevY}`
+    ],
+    sad: [
+      `hindi sad ${Y}`, `arijit singh sad ${Y}`, `anuv jain`, `aditya rikhari`,
+      `faheem abdullah`, `bayaan`, `maanu`, `joji ${Y}`, `cigarettes after sex`,
+      `vishal mishra sad`, `prateek kuhad`, `bollywood heartbreak ${Y}`
+    ],
+    bollywood: [
+      `bollywood ${Y}`, `hindi film songs ${Y}`, `arijit singh ${Y}`, `pritam ${Y}`,
+      `sachin jigar ${Y}`, `vishal mishra ${Y}`, `sachet parampara ${Y}`,
+      `shreya ghoshal ${Y}`, `ar rahman ${Y}`, `bollywood hits ${prevY}`
+    ],
+    punjabi: [
+      `punjabi ${Y}`, `karan aujla ${Y}`, `diljit dosanjh ${Y}`, `ap dhillon ${Y}`,
+      `shubh ${Y}`, `seedhe maut ${Y}`, `talwiinder ${Y}`, `guru randhawa ${Y}`,
+      `hanumankind ${Y}`, `indian hip hop ${Y}`, `divine ${Y}`, `kr$na ${Y}`
+    ],
+    indie: [
+      `indian indie ${Y}`, `aditya rikhari`, `anuv jain`, `mitraz`, `akshath`,
+      `hasan raheem ${Y}`, `bayaan`, `maanu`, `ritviz ${Y}`, `prateek kuhad`,
+      `the local train`, `when chai met toast`, `kaavish`
+    ]
+  };
+  return map[mood] || map.trending;
+}
 
 // State
 let me = JSON.parse(localStorage.getItem('hangmee_v2_me') || 'null');
 let currentMood = 'trending';
 let queryDeck = [];
 let queryPtr = 0;
+let loadSeq = 0;
 let seenTrackIds = new Set();
 let seenSongKeys = new Set();
 let recentHistory = JSON.parse(localStorage.getItem('hangmee_recent') || '[]');
@@ -109,6 +91,13 @@ let observer = null;
 let handleCheckTimer = null;
 const audio = document.getElementById('audio');
 
+// Sync playing state with body so custom !★ logo reacts to the beat!
+audio.addEventListener('play', () => { if (!audio.muted) document.body.classList.add('is-playing'); });
+audio.addEventListener('pause', () => document.body.classList.remove('is-playing'));
+audio.addEventListener('volumechange', () => {
+  document.body.classList.toggle('is-playing', !audio.paused && !audio.muted);
+});
+
 // SVGs
 const mutedSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
 const soundSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
@@ -118,6 +107,7 @@ const repeatSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" s
 const sendSvg = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`;
 const playSvg = `<svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
 const pauseSvg = `<svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`;
+const loaderLogoSvg = `<svg class="hm-logo xl" viewBox="0 0 92 122"><path class="logo-stem" d="M54 11C64 12 68 21 64 34C60 47 57 57 55 65C53 72 41 73 37 66C33 59 35 46 39 33C43 19 45 10 54 11Z"/><path class="logo-star" d="M45 76C49 76 51 82 55 84C60 86 65 86 64 91C63 96 58 98 57 103C56 108 57 113 52 114C47 115 44 110 40 110C36 110 33 116 28 113C24 110 27 104 26 99C25 94 20 91 22 86C24 82 30 84 34 82C38 80 41 76 45 76Z"/></svg>`;
 
 const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
@@ -132,6 +122,20 @@ function songKey(title, artist) {
   return `${t}::${a}`;
 }
 
+function formatMonthYear(iso) {
+  const ts = Date.parse(iso || '');
+  if (!ts || Number.isNaN(ts)) return '';
+  const d = new Date(ts);
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  return `${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function isRecentRelease(iso, days = 120) {
+  const ts = Date.parse(iso || '');
+  if (!ts || Number.isNaN(ts)) return false;
+  return (Date.now() - ts) <= days * 86400000;
+}
+
 async function hashPass(pass, handle) {
   const str = `hangmee::${handle}::${pass}`;
   if (window.crypto?.subtle) {
@@ -143,28 +147,30 @@ async function hashPass(pass, handle) {
   return 'fb_' + (h >>> 0).toString(16);
 }
 
-// Visualizer Canvas
-const canvas = document.getElementById('viz');
-const ctx = canvas.getContext('2d');
-const resizeViz = () => { canvas.width = innerWidth; canvas.height = innerHeight; };
-resizeViz(); addEventListener('resize', resizeViz);
-let ph = 0;
-(function drawViz() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const cx = canvas.width / 2, cy = canvas.height / 2;
-  const active = !audio.paused && !isMuted;
-  ph += active ? 0.05 : 0.01;
-  for (let i = 0; i < 3; i++) {
-    const base = Math.min(cx, cy) * (0.45 + i * 0.16);
-    const wave = active ? Math.sin(ph * (1.7 + i * 0.35)) * 18 : Math.sin(ph + i) * 3;
-    ctx.beginPath();
-    ctx.arc(cx, cy, base + wave, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(255,255,255,${active ? 0.095 - i * 0.025 : 0.032})`;
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-  }
-  requestAnimationFrame(drawViz);
-})();
+// Desktop Visualizer Only (Mobile stays 60fps!)
+if (!isMobile) {
+  const canvas = document.getElementById('viz');
+  const ctx = canvas.getContext('2d');
+  const resizeViz = () => { canvas.width = innerWidth; canvas.height = innerHeight; };
+  resizeViz(); addEventListener('resize', resizeViz);
+  let ph = 0;
+  (function drawViz() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const cx = canvas.width / 2, cy = canvas.height / 2;
+    const active = !audio.paused && !isMuted;
+    ph += active ? 0.05 : 0.01;
+    for (let i = 0; i < 3; i++) {
+      const base = Math.min(cx, cy) * (0.45 + i * 0.16);
+      const wave = active ? Math.sin(ph * (1.7 + i * 0.35)) * 18 : Math.sin(ph + i) * 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, base + wave, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255,255,255,${active ? 0.095 - i * 0.025 : 0.032})`;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    requestAnimationFrame(drawViz);
+  })();
+}
 
 function updateMuteUI() {
   document.getElementById('mute-icon').innerHTML = isMuted ? mutedSvg : soundSvg;
@@ -180,8 +186,9 @@ function showToast(msg, onClick = null) {
   t._timer = setTimeout(() => { t.classList.remove('show'); toastAction = null; }, 2800);
 }
 window.onToastClick = () => { if (toastAction) { toastAction(); document.getElementById('toast').classList.remove('show'); } };
+window.scrollToTopJam = () => document.getElementById('feed').scrollTo({ top: 0, behavior: 'smooth' });
 
-// ================= AUTH & PROFILE (UNIQUE !HANDLE, EDIT, DISCARD, LOGOUT) =================
+// ================= AUTH & PROFILE =================
 window.pickVibe = (groupSel, el) => {
   document.querySelectorAll(`${groupSel} .chip`).forEach(c => c.classList.remove('selected'));
   el.classList.add('selected');
@@ -348,6 +355,7 @@ window.logoutUser = () => {
   if (chatUnsub) { chatUnsub(); chatUnsub = null; }
   if (commentsUnsub) { commentsUnsub(); commentsUnsub = null; }
   audio.pause(); audio.src = '';
+  document.body.classList.remove('is-playing');
   me = null; likes.clear(); replays = {}; matches = []; liveStrangers = [];
   localStorage.removeItem('hangmee_v2_me');
   document.getElementById('top-user-chip').style.display = 'none';
@@ -362,15 +370,10 @@ window.logoutUser = () => {
 if (!me?.handle) document.getElementById('auth-modal').classList.add('open');
 else enterAppSession(me, false);
 
-// ================= INFINITE VIRAL FEED (ZERO JUNK, ZERO REPEATS) =================
+// ================= LIVE AUTO-UPDATING VIRAL JAMS ENGINE =================
 function resetQueryDeck(mood) {
   currentMood = mood;
-  const pool = MOOD_POOLS[mood] || MOOD_POOLS.trending;
-  // Prioritize songs user hasn't heard recently
-  const recentSet = new Set(recentHistory);
-  const fresh = pool.filter(([t, a]) => !recentSet.has(songKey(t, a)));
-  const older = pool.filter(([t, a]) => recentSet.has(songKey(t, a)));
-  queryDeck = [...shuffle(fresh), ...shuffle(older)];
+  queryDeck = shuffle(getDynamicQueries(mood));
   queryPtr = 0;
 }
 
@@ -395,106 +398,228 @@ function setupObserver() {
   }, { root: feed, threshold: 0.62 });
 }
 
-function mapItunesTrack(t, droppedBy = 'trending', badge = 'VIRAL 🔥') {
+function mapItunesSearchTrack(t, droppedBy = 'viral', fallbackBadge = 'VIRAL JAM') {
+  const rawArt = t.artworkUrl100 || '';
+  const fresh = isRecentRelease(t.releaseDate, 120);
   return {
     id: String(t.trackId),
     title: t.trackName,
     artist: t.artistName,
-    art: (t.artworkUrl100 || '').replace('100x100', '600x600'),
+    art: rawArt.replace('100x100', isMobile ? '400x400' : '600x600'),
+    artSmall: rawArt,
     preview: t.previewUrl,
-    droppedBy, badge, likesCount: 0, replaysCount: 0
+    releaseDate: t.releaseDate || '',
+    dateLabel: formatMonthYear(t.releaseDate),
+    isFresh: fresh,
+    droppedBy,
+    badge: fresh ? 'NEW VIRAL 🔥' : fallbackBadge,
+    likesCount: 0, replaysCount: 0
   };
 }
 
-// Fetch the EXACT original song (rejects karaoke, covers, tributes, random tracks!)
-async function fetchExactSong([title, artist], badge) {
-  try {
-    const q = `${title} ${artist}`;
-    const country = currentMood === 'global' ? 'US' : 'IN';
-    const d = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=${country}&media=music&entity=song&limit=6`).then(r => r.json());
-    const list = (d.results || []).filter(r => r.previewUrl && r.trackName && !JUNK_WORDS.test(`${r.trackName} ${r.artistName} ${r.collectionName || ''}`));
-    if (!list.length) return null;
-    const tLow = title.toLowerCase().replace(/[^a-z0-9]/g, '');
-    const aLow = artist.toLowerCase().split(' ')[0].replace(/[^a-z0-9]/g, '');
-    const best = list.find(r =>
-      r.trackName.toLowerCase().replace(/[^a-z0-9]/g, '').includes(tLow.slice(0, 6)) &&
-      r.artistName.toLowerCase().replace(/[^a-z0-9]/g, '').includes(aLow)
-    ) || list.find(r => r.trackName.toLowerCase().replace(/[^a-z0-9]/g, '').includes(tLow.slice(0, 6))) || list[0];
-    return mapItunesTrack(best, currentMood === 'global' ? 'global' : 'viral', badge);
-  } catch (e) { return null; }
+// Parse Live Apple Music RSS Charts (1 fast request = 50 REAL daily viral songs!)
+function parseRssEntries(entries, droppedBy, baseBadge) {
+  const out = [];
+  for (const e of (entries || [])) {
+    const id = e?.id?.attributes?.['im:id'];
+    const title = e?.['im:name']?.label;
+    const artist = e?.['im:artist']?.label;
+    const links = Array.isArray(e?.link) ? e.link : (e?.link ? [e.link] : []);
+    const audioLink = links.find(l => l?.attributes?.type?.includes('audio') || l?.attributes?.rel === 'enclosure');
+    const preview = audioLink?.attributes?.href;
+    const imgs = Array.isArray(e?.['im:image']) ? e['im:image'] : [];
+    const rawImg = imgs[imgs.length - 1]?.label || '';
+    const rel = e?.['im:releaseDate']?.label || '';
+    if (!id || !title || !artist || !preview) continue;
+    if (JUNK_WORDS.test(`${title} ${artist}`)) continue;
+
+    const fresh = isRecentRelease(rel, 120);
+    out.push({
+      id: String(id),
+      title, artist,
+      art: rawImg.replace(/\d+x\d+bb/, isMobile ? '400x400bb' : '600x600bb'),
+      artSmall: rawImg,
+      preview,
+      releaseDate: rel,
+      dateLabel: formatMonthYear(rel),
+      isFresh: fresh,
+      droppedBy,
+      badge: fresh ? 'NEW VIRAL 🔥' : baseBadge,
+      likesCount: 0, replaysCount: 0
+    });
+  }
+  return out;
 }
 
-async function fetchNextViralBatch(count = 4) {
-  if (currentMood === 'drops') return [];
-  const badgeMap = { trending: 'VIRAL REEL 🔥', global: 'GLOBAL HIT 🌍', sad: '2AM SAD', bollywood: 'BOLLYWOOD', punjabi: 'PUNJABI & DHH', indie: 'INDIE CHILL' };
-  const badge = badgeMap[currentMood] || 'VIRAL 🔥';
+// Fetch Live Daily Charts (updates automatically in Oct-Dec 2026, 2027, 2028...)
+async function fetchLiveCharts(country = 'in', count = 50, droppedBy = 'charts', badge = 'TOP CHART 🔥') {
+  try {
+    const data = await fetch(`https://itunes.apple.com/${country}/rss/topsongs/limit=${count}/json`).then(r => r.json());
+    const parsed = parseRssEntries(data?.feed?.entry, droppedBy, badge);
+    // Prioritize newest releases (last 4 months: Oct-Dec 2026 right now!) at the top, while keeping fresh variety
+    const recentSet = new Set(recentHistory);
+    const superFresh = shuffle(parsed.filter(s => s.isFresh && !recentSet.has(songKey(s.title, s.artist))));
+    const chartFresh = shuffle(parsed.filter(s => !s.isFresh && !recentSet.has(songKey(s.title, s.artist))));
+    const rest = shuffle(parsed.filter(s => recentSet.has(songKey(s.title, s.artist))));
+    return [...superFresh, ...chartFresh, ...rest];
+  } catch (e) {
+    return [];
+  }
+}
+
+// Dynamic Year-Aware Search (sorted newest first!)
+async function fetchFreshSearchBatch(moodRef, queryCount = 2) {
+  const badgeMap = { trending: 'VIRAL JAM', global: 'GLOBAL HIT', sad: '2AM SAD', bollywood: 'BOLLYWOOD', punjabi: 'PUNJABI & DHH', indie: 'INDIE CHILL' };
+  const badge = badgeMap[moodRef] || 'VIRAL JAM';
+  const country = moodRef === 'global' ? 'US' : 'IN';
   const picked = [];
-  for (let i = 0; i < count; i++) {
-    if (queryPtr >= queryDeck.length) {
-      queryDeck = shuffle(MOOD_POOLS[currentMood] || MOOD_POOLS.trending);
-      queryPtr = 0;
-    }
+  for (let i = 0; i < queryCount; i++) {
+    if (queryPtr >= queryDeck.length) { queryDeck = shuffle(getDynamicQueries(moodRef)); queryPtr = 0; }
     picked.push(queryDeck[queryPtr++]);
   }
-  const results = await Promise.all(picked.map(pair => fetchExactSong(pair, badge)));
-  return results.filter(Boolean);
+  const res = await Promise.all(
+    picked.map(q =>
+      fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=${country}&media=music&entity=song&limit=12`)
+        .then(r => r.json())
+        .then(d => (d.results || []).filter(r => r.previewUrl && r.trackName && !JUNK_WORDS.test(`${r.trackName} ${r.artistName}`)))
+        .catch(() => [])
+    )
+  );
+  const all = res.flat().map(t => mapItunesSearchTrack(t, moodRef === 'global' ? 'global' : 'viral', badge));
+  // Sort newest releases first with light randomness
+  const recentSet = new Set(recentHistory);
+  const newest = shuffle(all.filter(s => s.isFresh && !recentSet.has(songKey(s.title, s.artist))));
+  const others = shuffle(all.filter(s => !s.isFresh && !recentSet.has(songKey(s.title, s.artist))));
+  const heard = shuffle(all.filter(s => recentSet.has(songKey(s.title, s.artist))));
+  return [...newest, ...others, ...heard];
+}
+
+function readCache(mood) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(`hangmee_v3_cache_${mood}`) || 'null');
+    if (!raw || (Date.now() - raw.ts) > CACHE_TTL_MS) return [];
+    return raw.items || [];
+  } catch (e) { return []; }
+}
+
+function writeCache(mood, items) {
+  try {
+    if (!items.length) return;
+    localStorage.setItem(`hangmee_v3_cache_${mood}`, JSON.stringify({ ts: Date.now(), items: items.slice(0, 24) }));
+  } catch (e) {}
 }
 
 async function loadInitialFeed() {
+  const mySeq = ++loadSeq;
+  const moodAtStart = currentMood;
   const feed = document.getElementById('feed');
-  feed.innerHTML = '<div style="height:100dvh; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:13px; font-weight:600;">loading viral reels...</div>';
   tracks = []; seenTrackIds.clear(); seenSongKeys.clear(); currentIdx = -1;
 
-  const initial = [];
   const sharedId = new URLSearchParams(location.search).get('track');
-  if (sharedId) {
-    try {
-      const d = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(sharedId)}&country=IN`).then(r => r.json());
-      if (d.results?.[0]?.previewUrl) initial.push(mapItunesTrack(d.results[0], 'shared', 'SHARED SONG'));
-    } catch (e) {}
-  }
 
-  if (currentMood === 'drops') {
-    try {
-      const snap = await getDocs(query(collection(db, 'tracks'), orderBy('createdAt', 'desc'), limit(25)));
-      snap.docs.forEach(d => { const x = d.data(); if (x.preview && x.id) initial.push({ ...x, docId: d.id, badge: 'LIVE DROP' }); });
-    } catch (e) {}
-  } else {
-    // Load viral songs first so Trending/Global ALWAYS feels fresh!
-    const viral = await fetchNextViralBatch(5);
-    initial.push(...viral);
-    // Sprinkle at most 1 latest community drop at position 4 in Trending
-    if (currentMood === 'trending') {
-      try {
-        const snap = await getDocs(query(collection(db, 'tracks'), orderBy('createdAt', 'desc'), limit(2)));
-        const drop = snap.docs.map(d => ({ ...d.data(), docId: d.id, badge: 'LIVE DROP' })).find(x => x.preview && x.id);
-        if (drop) initial.splice(Math.min(3, initial.length), 0, drop);
-      } catch (e) {}
+  // 1. Instant 0ms render from 6-hour live cache
+  let hasContent = false;
+  if (!sharedId && moodAtStart !== 'drops') {
+    const cached = readCache(moodAtStart);
+    if (cached.length) {
+      const recentSet = new Set(recentHistory);
+      const ordered = [...shuffle(cached.filter(s => !recentSet.has(songKey(s.title, s.artist)))), ...shuffle(cached.filter(s => recentSet.has(songKey(s.title, s.artist))))];
+      feed.innerHTML = '';
+      appendTracks(ordered.slice(0, 8));
+      activateSlide(0);
+      hasContent = true;
     }
   }
 
-  feed.innerHTML = '';
-  if (!initial.length) {
-    feed.innerHTML = '<div style="height:100dvh; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:13px; padding:24px; text-align:center;">Abhi koi live drop nahi hai — neeche Drop daba ke pehla gaana daal!</div>';
+  if (!hasContent) {
+    feed.innerHTML = `<div class="feed-loader">${loaderLogoSvg}<span>tuning live viral jams...</span></div>`;
+  }
+
+  // 2. Shared song (?track=)
+  if (sharedId) {
+    try {
+      const d = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(sharedId)}&country=IN`).then(r => r.json());
+      if (mySeq !== loadSeq) return;
+      if (d.results?.[0]?.previewUrl) {
+        feed.innerHTML = '';
+        appendTracks([mapItunesSearchTrack(d.results[0], 'shared', 'SHARED JAM')]);
+        activateSlide(0);
+        hasContent = true;
+      }
+    } catch (e) {}
+  }
+
+  // 3. Live Drops tab
+  if (moodAtStart === 'drops') {
+    try {
+      const snap = await getDocs(query(collection(db, 'tracks'), orderBy('createdAt', 'desc'), limit(25)));
+      if (mySeq !== loadSeq) return;
+      const drops = snap.docs.map(d => ({ ...d.data(), docId: d.id, badge: 'LIVE DROP' })).filter(x => x.preview && x.id);
+      feed.innerHTML = '';
+      if (!drops.length) {
+        feed.innerHTML = '<div class="feed-loader"><span>Abhi koi live drop nahi hai — neeche Drop daba ke pehla jam daal!</span></div>';
+        return;
+      }
+      appendTracks(drops);
+      activateSlide(0);
+    } catch (e) {}
     return;
   }
-  appendTracks(initial);
-  if (tracks.length) activateSlide(0);
+
+  // 4. Fetch Live Auto-Updating Charts / Dynamic Mood Jams
+  let liveList = [];
+  if (moodAtStart === 'trending') {
+    // 1 single fast request gets 50 live India Top viral songs right now!
+    liveList = await fetchLiveCharts('in', 50, 'viral', 'TOP CHART 🔥');
+    if (liveList.length < 10) {
+      const fallback = await fetchFreshSearchBatch('trending', 2);
+      liveList.push(...fallback);
+    }
+  } else if (moodAtStart === 'global') {
+    const [us, gb] = await Promise.all([
+      fetchLiveCharts('us', 40, 'global', 'GLOBAL HIT 🌍'),
+      fetchLiveCharts('gb', 25, 'global', 'UK CHART 🌍')
+    ]);
+    liveList = [...us, ...gb];
+    if (liveList.length < 10) liveList.push(...(await fetchFreshSearchBatch('global', 2)));
+  } else {
+    liveList = await fetchFreshSearchBatch(moodAtStart, 2);
+  }
+
+  if (mySeq !== loadSeq) return;
+  if (liveList.length) {
+    writeCache(moodAtStart, liveList);
+    if (!hasContent) feed.innerHTML = '';
+    appendTracks(liveList.slice(0, 18));
+    if (currentIdx === -1 && tracks.length) activateSlide(0);
+  } else if (!hasContent) {
+    feed.innerHTML = `<div class="feed-loader">${loaderLogoSvg}<span>Net slow hai bro, load nahi hua.</span><button class="glass-pill solid" style="margin-top:8px;" onclick="location.reload()">Retry</button></div>`;
+  }
 }
 
 async function loadMoreTracks() {
   if (isLoadingMore || currentMood === 'drops') return;
   isLoadingMore = true;
+  const mySeq = loadSeq;
+  const moodAtStart = currentMood;
   try {
-    let added = 0;
-    for (let tries = 0; tries < 2 && added < 3; tries++) {
-      const batch = await fetchNextViralBatch(4);
-      added += appendTracks(batch);
-      if (tries === 1 && added === 0) {
-        // Exhausted all unique songs in this mood — start clean remix cycle
-        seenSongKeys.clear(); seenTrackIds.clear();
-        added += appendTracks(batch);
-      }
+    let batch = [];
+    // If trending/global user scrolled past live India/US top 50, pull live AU/CA/AE charts + fresh current-year searches!
+    if (moodAtStart === 'trending' && tracks.length < 70) {
+      const [ae, dyn] = await Promise.all([fetchLiveCharts('ae', 25, 'viral', 'VIRAL JAM 🔥'), fetchFreshSearchBatch('trending', 2)]);
+      batch = [...dyn, ...ae];
+    } else if (moodAtStart === 'global' && tracks.length < 70) {
+      const [au, dyn] = await Promise.all([fetchLiveCharts('au', 25, 'global', 'GLOBAL HIT 🌍'), fetchFreshSearchBatch('global', 2)]);
+      batch = [...dyn, ...au];
+    } else {
+      batch = await fetchFreshSearchBatch(moodAtStart, 2);
+    }
+
+    if (mySeq !== loadSeq) return;
+    const added = appendTracks(batch);
+    if (added === 0 && tracks.length - currentIdx <= 2) {
+      seenSongKeys.clear(); seenTrackIds.clear();
+      appendTracks(batch);
     }
   } finally { isLoadingMore = false; }
 }
@@ -519,17 +644,18 @@ function appendTracks(newItems) {
     const likeDisp = Math.max(t.likesCount || 0, isLiked ? 1 : 0);
     const repDisp = Math.max(t.replaysCount || 0, replays[t.id] || 0);
     const handleLabel = cleanHandle(t.droppedBy || 'hangmee') || 'hangmee';
+    const vinylImg = t.artSmall || t.art;
 
     sec.innerHTML = `
       <div class="reel-card" onmousemove="tiltCard(event, this)" onmouseleave="resetTilt(this)" onclick="handleCardTap(event, ${idx})">
-        <img class="cover" src="${esc(t.art)}" alt="${esc(t.title)}" loading="lazy" />
+        <img class="cover" src="${esc(t.art)}" alt="${esc(t.title)}" decoding="async" loading="${idx < 2 ? 'eager' : 'lazy'}" />
         <div class="spotlight"></div>
         <div class="big-heart" id="bheart-${idx}">♥</div>
         <div class="tap-flash" id="flash-${idx}"></div>
 
         <div class="card-top">
-          <div class="vibe-badge"><i></i>${esc(t.badge || 'VIRAL 🔥')}</div>
-          <div class="vinyl"><img src="${esc(t.art)}" alt="" /></div>
+          <div class="vibe-badge ${t.isFresh ? 'fresh' : ''}"><i></i>${esc(t.badge || 'VIRAL JAM')}</div>
+          <div class="vinyl"><img src="${esc(vinylImg)}" alt="" decoding="async" /></div>
         </div>
 
         <div class="card-meta">
@@ -539,7 +665,10 @@ function appendTracks(newItems) {
               <div class="eq"><i></i><i></i><i></i></div>
             </div>
             <div class="track-artist">${esc(t.artist)}</div>
-            <div class="meta-pills"><span class="dropped-pill">!${esc(handleLabel)}</span></div>
+            <div class="meta-pills">
+              <span class="dropped-pill">!${esc(handleLabel)}</span>
+              ${t.dateLabel ? `<span class="date-pill">${esc(t.dateLabel)}</span>` : ''}
+            </div>
           </div>
 
           <div class="card-actions">
@@ -590,21 +719,22 @@ function activateSlide(idx) {
   if (!t) return;
   currentIdx = idx;
   songsScrolled = Math.max(songsScrolled, idx + 1);
-  document.getElementById('ambient-bg').style.backgroundImage = `url("${t.art.replace(/"/g, '')}")`;
+  const bgUrl = (t.artSmall || t.art).replace(/"/g, '');
+  document.getElementById('ambient-bg').style.backgroundImage = `url("${bgUrl}")`;
   document.querySelectorAll('.slide.playing').forEach(s => s.classList.remove('playing'));
 
   const k = songKey(t.title, t.artist);
-  recentHistory = [k, ...recentHistory.filter(x => x !== k)].slice(0, 50);
+  recentHistory = [k, ...recentHistory.filter(x => x !== k)].slice(0, 60);
   localStorage.setItem('hangmee_recent', JSON.stringify(recentHistory));
 
   if (audio.src !== t.preview) audio.src = t.preview;
   audio.muted = isMuted;
   if (!isMuted) {
     audio.play().then(() => document.querySelector(`.slide[data-idx="${idx}"]`)?.classList.add('playing'))
-      .catch(() => { isMuted = true; updateMuteUI(); });
+      .catch(() => { isMuted = true; updateMuteUI(); document.body.classList.remove('is-playing'); });
   }
   updatePresence(t);
-  if (idx >= tracks.length - 3) loadMoreTracks();
+  if (idx >= tracks.length - 4) loadMoreTracks();
 }
 
 audio.addEventListener('error', () => {
@@ -633,7 +763,6 @@ function listenFirestore() {
     }));
   } catch (e) {}
 
-  // Filter out old legacy u_... ghost test matches!
   try {
     unsubs.push(onSnapshot(query(collection(db, 'matches'), where('users', 'array-contains', me.handle)), (snap) => {
       matches = snap.docs.map(d => ({ id: d.id, ...d.data() }))
@@ -649,7 +778,6 @@ function listenFirestore() {
     }));
   } catch (e) {}
 
-  // Filter out self & legacy u_... ghosts from Radar!
   try {
     unsubs.push(onSnapshot(query(collection(db, 'presence'), limit(30)), (snap) => {
       const cutoff = Date.now() - 1000 * 60 * 30;
@@ -669,7 +797,7 @@ window.jumpToTopDrop = () => {
 
 // ================= DOUBLE-TAP LIKE WITHOUT PAUSING =================
 window.tiltCard = (e, el) => {
-  if (!el.closest('.slide.in-view')) return;
+  if (isMobile || !el.closest('.slide.in-view')) return;
   const r = el.getBoundingClientRect();
   const x = (e.clientX - r.left) / r.width;
   const y = (e.clientY - r.top) / r.height;
@@ -677,7 +805,7 @@ window.tiltCard = (e, el) => {
   const spot = el.querySelector('.spotlight');
   if (spot) { spot.style.setProperty('--mx', `${x * 100}%`); spot.style.setProperty('--my', `${y * 100}%`); }
 };
-window.resetTilt = (el) => { el.style.transform = ''; };
+window.resetTilt = (el) => { if (!isMobile) el.style.transform = ''; };
 
 function flashCenterIcon(idx, playing) {
   const el = document.getElementById(`flash-${idx}`);
@@ -685,7 +813,7 @@ function flashCenterIcon(idx, playing) {
   el.innerHTML = playing ? playSvg : pauseSvg;
   el.classList.add('show');
   clearTimeout(el._t);
-  el._t = setTimeout(() => el.classList.remove('show'), 400);
+  el._t = setTimeout(() => el.classList.remove('show'), 380);
 }
 
 function popBigHeart(idx) {
@@ -694,7 +822,6 @@ function popBigHeart(idx) {
   h.classList.remove('pop'); void h.offsetWidth; h.classList.add('pop');
 }
 
-// Insta-accurate Single vs Double Tap (NO accidental pause on double-tap!)
 window.handleCardTap = (e, idx) => {
   if (tapTimer) {
     clearTimeout(tapTimer);
@@ -742,13 +869,14 @@ audio.addEventListener('timeupdate', () => {
 });
 
 function spawnHearts(x, y) {
-  for (let i = 0; i < 6; i++) {
+  const count = isMobile ? 4 : 6;
+  for (let i = 0; i < count; i++) {
     const el = document.createElement('div');
     el.className = 'burst'; el.textContent = '♥';
     el.style.left = `${x}px`; el.style.top = `${y}px`;
-    el.style.setProperty('--dx', `${(Math.random() - 0.5) * 120}px`);
+    el.style.setProperty('--dx', `${(Math.random() - 0.5) * 100}px`);
     document.body.appendChild(el);
-    setTimeout(() => el.remove(), 880);
+    setTimeout(() => el.remove(), 800);
   }
 }
 
@@ -894,7 +1022,7 @@ function renderRadar() {
   strip.innerHTML = liveStrangers.length
     ? liveStrangers.map((u, idx) => `
         <div class="stranger-node" onclick="connectStranger(${idx})">
-          <div class="note-bubble">🎵 ${esc(u.trackTitle || 'Vibing')}</div>
+          <div class="note-bubble">🎵 ${esc(u.trackTitle || 'Jamming')}</div>
           <div class="ring-avatar"><div class="ring-inner">${esc(u.handle.slice(0, 1).toUpperCase())}</div></div>
           <div class="mono" style="font-size:11px; font-weight:700; max-width:82px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">!${esc(u.handle)}</div>
         </div>
@@ -920,13 +1048,13 @@ function renderRadar() {
           </div>
         `;
       }).join('')
-    : '<div class="row-card" style="color:var(--muted); font-size:13px; line-height:1.5;">Same trending song Like / 2× Replay karo ya upar live stranger pe tap karo — Blind Chat yahin khulega!</div>';
+    : '<div class="row-card" style="color:var(--muted); font-size:13px; line-height:1.5;">Same viral jam Like / 2× Replay karo ya upar live stranger pe tap karo — Blind Chat yahin khulega!</div>';
 }
 
 window.connectStranger = (idx) => {
   const u = liveStrangers[idx];
   if (!u || !me) return;
-  createOrOpenMatch(u.handle, u.name || u.handle, u.city, u.insta || '', u.trackId || 'radar', u.trackTitle || 'Live Vibe', true);
+  createOrOpenMatch(u.handle, u.name || u.handle, u.city, u.insta || '', u.trackId || 'radar', u.trackTitle || 'Live Jam', true);
 };
 
 window.openChat = (idx) => { if (matches[idx]) openChatObj(matches[idx]); };
@@ -989,7 +1117,7 @@ window.sendMsg = async () => {
   } catch (e) { showToast('Send fail hua, retry kar!'); }
 };
 
-// ================= DROP SONG, SHARE & ROAST =================
+// ================= DROP JAM, SHARE & ROAST =================
 window.searchSong = async () => {
   const q = document.getElementById('search-input').value.trim();
   if (!q) return;
@@ -997,12 +1125,12 @@ window.searchSong = async () => {
   box.innerHTML = '<div style="font-size:12.5px; color:var(--muted); padding:8px 0;">Searching...</div>';
   try {
     const data = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=IN&media=music&entity=song&limit=6`).then(r => r.json());
-    lastSearchResults = (data.results || []).filter(t => t.previewUrl && !JUNK_WORDS.test(t.trackName)).map(t => mapItunesTrack(t, me?.handle || 'anon', 'LIVE DROP'));
+    lastSearchResults = (data.results || []).filter(t => t.previewUrl && !JUNK_WORDS.test(t.trackName)).map(t => mapItunesSearchTrack(t, me?.handle || 'anon', 'LIVE DROP'));
     box.innerHTML = lastSearchResults.length
       ? lastSearchResults.map((t, idx) => `
           <div class="row-card clickable" onclick="dropTrack(${idx})">
             <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-              <img class="mini-art" src="${esc(t.art)}" alt="" />
+              <img class="mini-art" src="${esc(t.artSmall || t.art)}" alt="" />
               <div style="min-width:0;">
                 <div style="font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(t.title)}</div>
                 <div style="font-size:11.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(t.artist)}</div>
@@ -1035,12 +1163,12 @@ window.shareTrack = async (e, idx) => {
   if (!t) return;
   const url = `https://hangmee.vercel.app/?track=${encodeURIComponent(t.id)}`;
   if (navigator.share) { try { await navigator.share({ title: `${t.title} on hangmee`, text: `Sun "${t.title}" by ${t.artist} on hangmee!`, url }); return; } catch (err) {} }
-  navigator.clipboard.writeText(url).then(() => showToast('Song link copied! 🚀'));
+  navigator.clipboard.writeText(url).then(() => showToast('Jam link copied! 🚀'));
 };
 
 window.shareApp = async () => {
   const url = 'https://hangmee.vercel.app';
-  if (navigator.share) { try { await navigator.share({ title: 'hangmee', text: 'Claim your !handle on hangmee — music sunke strangers ko dost banao!', url }); return; } catch (e) {} }
+  if (navigator.share) { try { await navigator.share({ title: 'hangmee', text: 'Claim your !handle on hangmee — jams sunke strangers ko dost banao!', url }); return; } catch (e) {} }
   navigator.clipboard.writeText(url).then(() => showToast('hangmee link copied! 🚀'));
 };
 
@@ -1055,9 +1183,9 @@ function updateRoast() {
 
   let line = 'Thoda scroll kar aur Like/Replay maar bro, tera music roast yahin print hoga.';
   if (l + rep > 0) {
-    if (rep >= 4) line = `Looped ${rep}× already?? Certified 2 AM overthinker. Same gaana repeat karne se unka reply nahi aayega bro.`;
+    if (rep >= 4) line = `Looped ${rep}× already?? Certified 2 AM overthinker. Same jam repeat karne se unka reply nahi aayega bro.`;
     else if (l >= 4) line = `${l} likes in one session — tu playlist nahi, poora situationship soundtrack bana raha hai.`;
-    else line = `Scrolled ${songsScrolled} reels, ${l} likes & ${rep}× replays. Pure main-character energy!`;
+    else line = `Played ${songsScrolled} jams, ${l} likes & ${rep}× replays. Pure main-character energy!`;
   }
   document.getElementById('roast-text').textContent = line;
 }
