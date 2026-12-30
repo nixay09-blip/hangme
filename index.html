@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
   <div class="aurora-wrap">
@@ -22,7 +22,6 @@
   <div class="vignette"></div>
 
   <div class="app">
-    <div class="toast" id="toast" onclick="onToastClick()"></div>
     <button class="new-drop-pill" id="new-drop-pill" onclick="jumpToTopDrop()">↑ New live drop</button>
 
     <header class="top-wrap">
@@ -57,7 +56,15 @@
       </nav>
     </header>
 
-    <main class="feed" id="feed"></main>
+    <!-- Initial skeleton prevents blank screen on slow load -->
+    <main class="feed" id="feed">
+      <section class="slide in-view">
+        <div class="skeleton-card">
+          <div class="sk-line w60"></div>
+          <div class="sk-line w40"></div>
+        </div>
+      </section>
+    </main>
 
     <div class="match-prompt" id="match-prompt">
       <div class="mp-text" id="mp-text">!user also vibed on this</div>
@@ -100,6 +107,9 @@
 
   <div class="kb-hint">↑ ↓ jams · space play</div>
 
+  <!-- Top-level Toast (always above sheets & modals) -->
+  <div class="toast" id="toast" onclick="onToastClick()"></div>
+
   <!-- AUTH MODAL -->
   <div class="sheet-bg center" id="auth-modal">
     <div class="sheet modal">
@@ -123,8 +133,8 @@
         <div class="avatar-picker-row">
           <div class="avatar lg" id="su-avatar-preview"></div>
           <div class="minw0">
-            <div class="av-label">Unique avatar</div>
-            <div class="sub-muted">Auto-generated from !handle</div>
+            <div class="av-label">Identity badge</div>
+            <div class="sub-muted">Unique per !handle</div>
           </div>
           <button class="glass-pill" type="button" onclick="shuffleSignupAvatar()">Shuffle</button>
         </div>
@@ -206,7 +216,7 @@
       </div>
 
       <div class="btn-row mb12" style="margin-top:0;">
-        <button class="btn-secondary" type="button" onclick="shuffleEditAvatar()">Shuffle Avatar</button>
+        <button class="btn-secondary" type="button" onclick="shuffleEditAvatar()">Shuffle Badge</button>
         <button class="btn-secondary" type="button" onclick="shareApp()">Share App</button>
       </div>
 
@@ -357,6 +367,6 @@
   </div>
 
   <audio id="audio" preload="auto"></audio>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>
