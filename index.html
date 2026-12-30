@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#050507" />
-  <title>hangme — vibe & match</title>
+  <title>hangmee — vibe & match strangers</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -12,14 +12,14 @@
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
     :root {
       --bg: #050507;
-      --glass: rgba(255, 255, 255, 0.10);
-      --glass-hover: rgba(255, 255, 255, 0.18);
-      --glass-dark: rgba(12, 12, 16, 0.72);
+      --glass: rgba(255, 255, 255, 0.11);
+      --glass-hover: rgba(255, 255, 255, 0.20);
       --border: rgba(255, 255, 255, 0.18);
       --border-strong: rgba(255, 255, 255, 0.30);
       --text: #ffffff;
       --muted: rgba(255, 255, 255, 0.66);
       --green: #4ade80;
+      --pink: #ff3b6b;
     }
 
     body {
@@ -34,16 +34,16 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Living Ambient Aurora */
+    /* Adaptive Living Aurora */
     .aurora-wrap {
       position: fixed; inset: -25%; z-index: 0; overflow: hidden;
-      filter: blur(100px) saturate(1.75) brightness(0.42);
+      filter: blur(105px) saturate(1.75) brightness(0.42);
       pointer-events: none;
     }
     .aurora-img {
       position: absolute; inset: 0;
       background-size: cover; background-position: center;
-      transition: background-image 1.1s ease;
+      transition: background-image 1s ease;
       animation: drift 20s ease-in-out infinite alternate;
     }
     .aurora-orb {
@@ -52,92 +52,104 @@
       top: 5%; left: 10%;
       animation: orbFloat 15s ease-in-out infinite alternate;
     }
-    @keyframes drift {
-      0% { transform: scale(1.08) rotate(0deg); }
-      100% { transform: scale(1.22) rotate(5deg); }
-    }
-    @keyframes orbFloat {
-      0% { transform: translate(-8%, -8%) scale(1); }
-      100% { transform: translate(32%, 22%) scale(1.2); }
-    }
+    @keyframes drift { 0% { transform: scale(1.08) rotate(0deg); } 100% { transform: scale(1.22) rotate(5deg); } }
+    @keyframes orbFloat { 0% { transform: translate(-8%, -8%) scale(1); } 100% { transform: translate(32%, 22%) scale(1.2); } }
 
-    /* Vignette + Subtle Film Grain */
     .vignette {
       position: fixed; inset: 0; z-index: 1; pointer-events: none;
-      background: radial-gradient(circle at 50% 45%, transparent 20%, rgba(5,5,7,0.72) 100%);
+      background: radial-gradient(circle at 50% 45%, transparent 18%, rgba(5,5,7,0.75) 100%);
     }
     .grain {
-      position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.045;
+      position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.04;
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
-
-    /* Audio-Reactive Pulse Rings */
-    #viz {
-      position: fixed; inset: 0; width: 100%; height: 100%;
-      z-index: 1; pointer-events: none; opacity: 0.72;
-    }
+    #viz { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; opacity: 0.72; }
 
     /* Main App Column */
     .app {
       position: relative; z-index: 2;
-      width: 100%; max-width: 448px; height: 100dvh;
+      width: 100%; max-width: 450px; height: 100dvh;
       display: flex; flex-direction: column; overflow: hidden;
     }
 
-    /* Floating Toast */
+    /* Floating Toast (Clickable for instant match chat!) */
     .toast {
-      position: absolute; top: 72px; left: 50%;
+      position: absolute; top: 108px; left: 50%;
       transform: translate(-50%, -22px) scale(0.94);
       opacity: 0; pointer-events: none; z-index: 80;
-      background: rgba(14, 14, 18, 0.88);
+      background: rgba(14, 14, 18, 0.92);
       border: 1px solid var(--border-strong);
       backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
       padding: 10px 18px; border-radius: 999px;
       font-size: 12.5px; font-weight: 700; white-space: nowrap;
       box-shadow: 0 20px 50px rgba(0,0,0,0.65);
-      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
-    }
-    .toast.show { transform: translate(-50%, 0) scale(1); opacity: 1; }
-
-    /* Top Header */
-    .topbar {
-      position: absolute; top: 0; left: 0; right: 0;
-      padding: 18px 20px;
-      display: flex; align-items: center; justify-content: space-between;
-      z-index: 25; pointer-events: none;
-    }
-    .topbar > * { pointer-events: auto; }
-    .brand {
-      display: flex; align-items: center; gap: 9px;
-      font-size: 20px; font-weight: 800; letter-spacing: -0.05em;
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
       cursor: pointer;
+    }
+    .toast.show { transform: translate(-50%, 0) scale(1); opacity: 1; pointer-events: auto; }
+
+    /* New Live Drops Floating Pill */
+    .new-drop-pill {
+      position: absolute; top: 108px; left: 50%;
+      transform: translate(-50%, -18px); opacity: 0; pointer-events: none; z-index: 30;
+      background: #fff; color: #09090b; border: none;
+      padding: 8px 15px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 800; font-family: inherit;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      cursor: pointer; transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .new-drop-pill.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+
+    /* Header + Insta Mood Bar */
+    .top-wrap {
+      position: absolute; top: 0; left: 0; right: 0;
+      z-index: 25; pointer-events: none;
+      padding: 14px 18px 0;
+      display: flex; flex-direction: column; gap: 10px;
+      background: linear-gradient(180deg, rgba(5,5,7,0.72) 0%, rgba(5,5,7,0.22) 72%, transparent 100%);
+    }
+    .topbar { display: flex; align-items: center; justify-content: space-between; pointer-events: auto; }
+    .brand {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 20px; font-weight: 800; letter-spacing: -0.05em; cursor: pointer;
     }
     .live-dot {
       width: 8px; height: 8px; border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 12px var(--green);
+      background: var(--green); box-shadow: 0 0 12px var(--green);
       animation: pulse 2s ease-in-out infinite;
     }
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.35); opacity: 0.65; }
-    }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35); opacity: 0.65; } }
+
     .top-right { display: flex; align-items: center; gap: 8px; }
     .glass-pill {
-      background: var(--glass);
-      border: 1px solid var(--border);
+      background: var(--glass); border: 1px solid var(--border);
       backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
-      color: #fff; padding: 8px 13px; border-radius: 999px;
+      color: #fff; padding: 7px 13px; border-radius: 999px;
       font-size: 12px; font-weight: 600; font-family: inherit;
       display: inline-flex; align-items: center; gap: 6px;
-      cursor: pointer;
-      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s, border-color 0.2s;
+      cursor: pointer; transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
     }
-    .glass-pill:hover { background: var(--glass-hover); border-color: var(--border-strong); }
+    .glass-pill:hover { background: var(--glass-hover); }
     .glass-pill:active { transform: scale(0.91); }
-    .glass-pill.icon-only { padding: 8px; width: 34px; height: 34px; justify-content: center; }
+    .glass-pill.icon-only { padding: 0; width: 34px; height: 34px; justify-content: center; }
 
-    /* Vertical Reels Feed */
+    /* Scrollable Mood Pills */
+    .mood-bar {
+      display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none;
+      pointer-events: auto; padding-bottom: 6px;
+    }
+    .mood-bar::-webkit-scrollbar { display: none; }
+    .mood-pill {
+      flex-shrink: 0; padding: 6px 12px; border-radius: 999px;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      color: rgba(255,255,255,0.74); font-size: 11.5px; font-weight: 600; font-family: inherit;
+      cursor: pointer; transition: all 0.22s ease;
+    }
+    .mood-pill.active { background: #fff; color: #09090b; border-color: #fff; font-weight: 700; }
+    .mood-pill:active { transform: scale(0.92); }
+
+    /* Vertical Infinite Reels Feed */
     .feed {
       flex: 1; height: 100dvh; overflow-y: scroll;
       scroll-snap-type: y mandatory; scrollbar-width: none;
@@ -148,52 +160,66 @@
     .slide {
       height: 100dvh; width: 100%;
       scroll-snap-align: start; scroll-snap-stop: always;
-      padding: 74px 20px 108px;
+      padding: 102px 16px 104px;
       display: flex; align-items: center; justify-content: center;
       position: relative;
     }
+    @media (max-width: 460px) {
+      .slide { padding: 98px 12px 98px; }
+    }
 
-    /* Hero 3D Glass Card */
+    /* Hero 3D Reels Card */
     .reel-card {
-      width: 100%; max-width: 356px; aspect-ratio: 3 / 4.15;
+      width: 100%; max-width: 372px; height: 100%; max-height: 580px;
       border-radius: 30px; overflow: hidden; position: relative;
       border: 1px solid rgba(255,255,255,0.24);
-      box-shadow: 0 42px 95px rgba(0,0,0,0.68), inset 0 1px 0 rgba(255,255,255,0.30);
-      background: rgba(16,16,20,0.7);
-      transform: scale(0.86) translateY(28px) rotateX(6deg);
-      opacity: 0.38;
-      transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.55s ease;
+      box-shadow: 0 42px 95px rgba(0,0,0,0.68), inset 0 1px 0 rgba(255,255,255,0.28);
+      background: rgba(16,16,20,0.75);
+      transform: scale(0.88) translateY(24px) rotateX(5deg);
+      opacity: 0.4;
+      transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease;
       will-change: transform, opacity;
       cursor: pointer;
     }
-    .slide.in-view .reel-card {
-      transform: scale(1) translateY(0) rotateX(0deg);
-      opacity: 1;
-    }
+    .slide.in-view .reel-card { transform: scale(1) translateY(0) rotateX(0deg); opacity: 1; }
     .reel-card .cover {
       width: 100%; height: 100%; object-fit: cover; display: block;
       transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .slide.in-view.playing .reel-card .cover { transform: scale(1.06); }
 
-    /* Dynamic Spotlight */
     .spotlight {
       position: absolute; inset: 0; pointer-events: none;
-      background: radial-gradient(circle at var(--mx, 30%) var(--my, 20%), rgba(255,255,255,0.20) 0%, transparent 52%);
+      background: radial-gradient(circle at var(--mx, 30%) var(--my, 20%), rgba(255,255,255,0.18) 0%, transparent 50%);
       opacity: 0; transition: opacity 0.3s ease;
     }
     .reel-card:hover .spotlight { opacity: 1; }
 
-    /* Center Play/Pause Tap Flash */
+    /* Big Insta Double-Tap Heart & Play/Pause Flash */
+    .big-heart {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      font-size: 86px; color: var(--pink);
+      filter: drop-shadow(0 12px 30px rgba(255,59,107,0.6));
+      pointer-events: none; z-index: 15; opacity: 0;
+    }
+    .big-heart.pop { animation: bigHeartPop 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes bigHeartPop {
+      0% { transform: translate(-50%, -50%) scale(0.2) rotate(-12deg); opacity: 0; }
+      25% { transform: translate(-50%, -50%) scale(1.18) rotate(6deg); opacity: 1; }
+      55% { transform: translate(-50%, -50%) scale(0.95) rotate(0deg); opacity: 1; }
+      100% { transform: translate(-50%, -62%) scale(1.3); opacity: 0; }
+    }
+
     .tap-flash {
       position: absolute; top: 50%; left: 50%;
       transform: translate(-50%, -50%) scale(0.7);
-      width: 64px; height: 64px; border-radius: 50%;
-      background: rgba(0,0,0,0.48); border: 1px solid rgba(255,255,255,0.28);
+      width: 62px; height: 62px; border-radius: 50%;
+      background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.28);
       backdrop-filter: blur(18px);
       display: flex; align-items: center; justify-content: center;
-      opacity: 0; pointer-events: none;
-      transition: transform 0.35s cubic-bezier(0.22,1,0.36,1), opacity 0.35s ease;
+      opacity: 0; pointer-events: none; z-index: 14;
+      transition: transform 0.3s cubic-bezier(0.22,1,0.36,1), opacity 0.3s ease;
     }
     .tap-flash.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
@@ -204,61 +230,51 @@
       pointer-events: none;
     }
     .vibe-badge {
-      background: rgba(0,0,0,0.46);
-      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.48); border: 1px solid rgba(255,255,255,0.18);
       backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
       padding: 6px 12px; border-radius: 999px;
-      font-size: 11px; font-weight: 600; letter-spacing: 0.01em;
+      font-size: 11px; font-weight: 600;
       display: flex; align-items: center; gap: 6px;
     }
-    .vibe-badge i {
-      width: 6px; height: 6px; border-radius: 50%;
-      background: var(--green); box-shadow: 0 0 8px var(--green);
-      display: block;
-    }
+    .vibe-badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); display: block; }
 
-    /* Spinning Vinyl with Album Art Center */
     .vinyl {
       width: 34px; height: 34px; border-radius: 50%;
       background: conic-gradient(#0c0c0f, #27272e, #0c0c0f, #27272e, #0c0c0f);
-      border: 1.5px solid rgba(255,255,255,0.32);
+      border: 1.5px solid rgba(255,255,255,0.34);
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.55);
-      overflow: hidden;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.55); overflow: hidden;
     }
-    .vinyl img {
-      width: 14px; height: 14px; border-radius: 50%;
-      object-fit: cover; border: 1px solid rgba(255,255,255,0.7);
-    }
+    .vinyl img { width: 14px; height: 14px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255,255,255,0.75); }
     .slide.playing .vinyl { animation: vinylSpin 3s linear infinite; }
     @keyframes vinylSpin { to { transform: rotate(360deg); } }
 
-    /* Bottom Track Meta + Integrated Actions */
+    /* Bottom Track Meta + Insta Action Rail */
     .card-meta {
       position: absolute; inset: auto 0 0 0;
-      padding: 74px 16px 22px 20px;
-      background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.48) 38%, rgba(0,0,0,0.92) 100%);
-      display: flex; align-items: flex-end; justify-content: space-between; gap: 14px;
+      padding: 84px 14px 22px 18px;
+      background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.48) 38%, rgba(0,0,0,0.94) 100%);
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
     }
     .meta-text { min-width: 0; flex: 1; padding-bottom: 2px; }
     .title-row { display: flex; align-items: center; gap: 8px; }
     .track-title {
-      font-size: 21px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.18;
+      font-size: 20px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.18;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .track-artist {
-      font-size: 13.5px; color: rgba(255,255,255,0.78); font-weight: 500;
+      font-size: 13px; color: rgba(255,255,255,0.8); font-weight: 500;
       margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
+    .meta-pills { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
     .dropped-pill {
       display: inline-flex; align-items: center; gap: 5px;
-      margin-top: 8px; padding: 4px 9px; border-radius: 999px;
-      background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.14);
-      font-size: 10.5px; font-weight: 600; color: rgba(255,255,255,0.75);
+      padding: 4px 9px; border-radius: 999px;
+      background: rgba(255,255,255,0.11); border: 1px solid rgba(255,255,255,0.16);
+      font-size: 10.5px; font-weight: 600; color: rgba(255,255,255,0.82);
       backdrop-filter: blur(12px);
     }
 
-    /* Equalizer Bars */
     .eq { display: flex; align-items: flex-end; gap: 2.5px; height: 14px; flex-shrink: 0; }
     .eq i { display: block; width: 2.5px; height: 4px; border-radius: 3px; background: #fff; }
     .slide.playing .eq i:nth-child(1) { animation: eqBounce 0.62s ease-in-out infinite; }
@@ -266,151 +282,137 @@
     .slide.playing .eq i:nth-child(3) { animation: eqBounce 0.74s ease-in-out 0.26s infinite; }
     @keyframes eqBounce { 0%, 100% { height: 4px; } 50% { height: 14px; } }
 
-    /* Action Buttons Rail */
-    .card-actions { display: flex; flex-direction: column; gap: 12px; align-items: center; flex-shrink: 0; }
-    .act-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    /* Insta Reels Right Action Rail */
+    .card-actions { display: flex; flex-direction: column; gap: 11px; align-items: center; flex-shrink: 0; }
+    .act-wrap { display: flex; flex-direction: column; align-items: center; gap: 3px; }
     .rail-btn {
-      width: 44px; height: 44px; border-radius: 50%;
-      background: rgba(255,255,255,0.13); border: 1px solid rgba(255,255,255,0.26);
+      width: 42px; height: 42px; border-radius: 50%;
+      background: rgba(255,255,255,0.13); border: 1px solid rgba(255,255,255,0.24);
       backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
       color: #fff; display: flex; align-items: center; justify-content: center;
-      cursor: pointer;
-      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
+      cursor: pointer; transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
     }
     .rail-btn:hover { background: rgba(255,255,255,0.22); }
     .rail-btn:active { transform: scale(0.84); }
-    .rail-btn.liked {
-      background: #fff; color: #09090b; border-color: #fff;
-      animation: pop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-    .rail-count {
-      font-size: 11px; font-weight: 700;
-      font-family: "JetBrains Mono", ui-monospace, monospace;
-      color: rgba(255,255,255,0.9);
-      line-height: 1;
-    }
-    .spin-once { animation: spin 0.52s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .rail-btn.liked { background: var(--pink); color: #fff; border-color: var(--pink); animation: pop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .rail-count { font-size: 10.5px; font-weight: 700; font-family: "JetBrains Mono", monospace; color: rgba(255,255,255,0.9); line-height: 1; }
+    .spin-once { animation: spin 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
     @keyframes spin { from { transform: rotate(0deg); } 50% { transform: rotate(180deg) scale(1.18); } to { transform: rotate(360deg); } }
     @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.26); } 100% { transform: scale(1); } }
 
-    /* Audio Progress Line */
-    .card-progress {
-      position: absolute; bottom: 0; left: 0; height: 3px; width: 0%;
-      background: linear-gradient(90deg, rgba(255,255,255,0.6), #fff);
-      box-shadow: 0 0 12px rgba(255,255,255,0.8);
-      transition: width 0.2s linear;
+    /* Interactive Progress Scrubber */
+    .scrubber {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 14px;
+      display: flex; align-items: flex-end; cursor: pointer; z-index: 12;
     }
+    .scrubber-bg { width: 100%; height: 3.5px; background: rgba(255,255,255,0.18); overflow: hidden; }
+    .card-progress { height: 100%; width: 0%; background: #fff; box-shadow: 0 0 12px rgba(255,255,255,0.9); transition: width 0.15s linear; }
 
-    /* Heart Burst Particles */
+    /* Micro Heart Burst */
     .burst {
-      position: fixed; pointer-events: none; font-size: 22px; z-index: 90;
-      color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,0.5);
-      animation: floatUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      position: fixed; pointer-events: none; font-size: 20px; z-index: 90;
+      color: var(--pink); animation: floatUp 0.88s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     @keyframes floatUp {
       0% { transform: translate(-50%, 0) scale(0.5); opacity: 1; }
-      100% { transform: translate(calc(-50% + var(--dx)), -115px) scale(1.35); opacity: 0; }
+      100% { transform: translate(calc(-50% + var(--dx)), -115px) scale(1.3); opacity: 0; }
     }
 
-    /* Floating Glass Bottom Dock (Zero Clipping!) */
+    /* Floating Glass Bottom Dock */
     .dock-wrap {
-      position: absolute; bottom: 20px; left: 0; right: 0;
-      display: flex; justify-content: center; padding: 0 20px;
+      position: absolute; bottom: 18px; left: 0; right: 0;
+      display: flex; justify-content: center; padding: 0 18px;
       z-index: 25; pointer-events: none;
     }
     .dock {
       pointer-events: auto;
-      width: 100%; max-width: 356px; height: 66px;
-      padding: 6px 8px;
+      width: 100%; max-width: 364px; height: 64px; padding: 6px 8px;
       border-radius: 999px;
-      background: rgba(18, 18, 22, 0.56);
-      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(16, 16, 20, 0.62); border: 1px solid rgba(255,255,255,0.22);
       backdrop-filter: blur(32px) saturate(1.5); -webkit-backdrop-filter: blur(32px) saturate(1.5);
-      box-shadow: 0 24px 60px rgba(0,0,0,0.58), inset 0 1px 0 rgba(255,255,255,0.22);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.22);
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; align-items: center;
     }
     .dock-btn {
-      position: relative; height: 52px; border-radius: 999px;
-      background: transparent; border: none; color: rgba(255,255,255,0.60);
-      font-size: 11px; font-weight: 600; font-family: inherit;
+      position: relative; height: 50px; border-radius: 999px;
+      background: transparent; border: none; color: rgba(255,255,255,0.62);
+      font-size: 10.5px; font-weight: 600; font-family: inherit;
       white-space: nowrap; line-height: 1;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
-      cursor: pointer;
-      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s, background 0.2s;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      cursor: pointer; transition: all 0.22s ease;
     }
-    .dock-btn:hover { color: rgba(255,255,255,0.9); }
-    .dock-btn.active {
-      color: #fff;
-      background: rgba(255,255,255,0.12);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
-    }
+    .dock-btn.active { color: #fff; background: rgba(255,255,255,0.13); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18); }
     .dock-btn:active { transform: scale(0.90); }
     .icon-box { position: relative; display: flex; align-items: center; justify-content: center; }
     .badge-dot {
       position: absolute; top: -6px; right: -10px;
       min-width: 16px; height: 16px; padding: 0 4px;
-      border-radius: 999px; background: #fff; color: #09090b;
-      font-size: 9.5px; font-weight: 800;
-      font-family: "JetBrains Mono", monospace;
+      border-radius: 999px; background: var(--pink); color: #fff;
+      font-size: 9.5px; font-weight: 800; font-family: "JetBrains Mono", monospace;
       display: none; align-items: center; justify-content: center;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.45);
     }
     .badge-dot.show { display: flex; }
 
-    /* Desktop Keyboard Hint */
     .kb-hint {
-      position: fixed; right: 24px; bottom: 28px; z-index: 10;
-      font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.35);
-      font-family: "JetBrains Mono", monospace;
-      display: none;
+      position: fixed; right: 24px; bottom: 26px; z-index: 10;
+      font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.34);
+      font-family: "JetBrains Mono", monospace; display: none;
     }
     @media (min-width: 820px) { .kb-hint { display: block; } }
 
     /* Sheets & Modals */
     .sheet-bg {
-      position: fixed; inset: 0;
-      background: rgba(0,0,0,0.62);
+      position: fixed; inset: 0; background: rgba(0,0,0,0.64);
       backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-      display: none; align-items: flex-end; justify-content: center;
-      z-index: 50;
+      display: none; align-items: flex-end; justify-content: center; z-index: 50;
     }
     .sheet-bg.center { align-items: center; padding: 20px; }
     .sheet-bg.open { display: flex; animation: fadeIn 0.2s ease; }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
     .sheet {
-      width: 100%; max-width: 448px; max-height: 80dvh; overflow-y: auto;
-      background: rgba(15, 15, 19, 0.96);
-      border-top: 1px solid rgba(255,255,255,0.20);
-      border-radius: 28px 28px 0 0;
-      padding: 20px 20px 30px;
+      width: 100%; max-width: 450px; max-height: 82dvh; overflow-y: auto;
+      background: rgba(15, 15, 19, 0.96); border-top: 1px solid rgba(255,255,255,0.20);
+      border-radius: 28px 28px 0 0; padding: 20px 20px 30px;
       animation: slideUp 0.34s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .sheet.modal {
-      border: 1px solid rgba(255,255,255,0.22);
-      border-radius: 26px;
-      animation: popIn 0.34s cubic-bezier(0.16, 1, 0.3, 1);
-    }
+    .sheet.modal { border: 1px solid rgba(255,255,255,0.22); border-radius: 26px; animation: popIn 0.34s cubic-bezier(0.16, 1, 0.3, 1); }
     @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
     @keyframes popIn { from { transform: scale(0.92) translateY(16px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
 
-    .sheet-handle {
-      width: 38px; height: 4px; border-radius: 99px;
-      background: rgba(255,255,255,0.22);
-      margin: -6px auto 16px;
-    }
-    .sheet-head {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 16px;
-    }
+    .sheet-handle { width: 38px; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.22); margin: -6px auto 16px; }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .sheet-head h3 { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+    .sec-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; margin: 14px 0 10px; }
+
+    /* Insta Notes Style Live Strangers Strip */
+    .strangers-strip { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 4px 0 8px; }
+    .strangers-strip::-webkit-scrollbar { display: none; }
+    .stranger-node {
+      flex-shrink: 0; width: 82px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+      cursor: pointer; text-align: center;
+    }
+    .note-bubble {
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 12px; padding: 4px 7px; font-size: 9.5px; font-weight: 600;
+      max-width: 82px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      color: rgba(255,255,255,0.92);
+    }
+    .ring-avatar {
+      width: 52px; height: 52px; border-radius: 50%; padding: 2px;
+      background: linear-gradient(135deg, #4ade80, #ffffff, #ff3b6b);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ring-inner {
+      width: 100%; height: 100%; border-radius: 50%; background: #141418;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px;
+    }
 
     .input {
-      width: 100%; background: rgba(255,255,255,0.07);
-      border: 1px solid rgba(255,255,255,0.18);
+      width: 100%; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.18);
       color: #fff; padding: 12px 14px; border-radius: 14px;
       font-size: 13.5px; font-family: inherit; outline: none;
-      transition: border-color 0.2s, background 0.2s;
     }
     .input:focus { border-color: rgba(255,255,255,0.45); background: rgba(255,255,255,0.10); }
     .input::placeholder { color: rgba(255,255,255,0.42); }
@@ -419,62 +421,54 @@
     .chip {
       padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
       background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16);
-      color: rgba(255,255,255,0.78); cursor: pointer; transition: all 0.2s;
+      color: rgba(255,255,255,0.78); cursor: pointer;
     }
     .chip.selected { background: #fff; color: #09090b; border-color: #fff; }
 
     .btn-primary {
       width: 100%; padding: 13px; border-radius: 14px; border: none;
-      background: #fff; color: #09090b;
-      font-size: 13.5px; font-weight: 800; font-family: inherit;
-      cursor: pointer; transition: transform 0.2s, opacity 0.2s;
+      background: #fff; color: #09090b; font-size: 13.5px; font-weight: 800; font-family: inherit;
+      cursor: pointer; transition: transform 0.2s;
     }
     .btn-primary:active { transform: scale(0.97); }
 
     .row-card {
       padding: 12px 14px; border-radius: 16px;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
       display: flex; justify-content: space-between; align-items: center; gap: 12px;
-      transition: background 0.2s, transform 0.2s;
     }
-    .row-card.clickable { cursor: pointer; }
+    .row-card.clickable { cursor: pointer; transition: background 0.2s, transform 0.2s; }
     .row-card.clickable:hover { background: rgba(255,255,255,0.11); }
     .row-card.clickable:active { transform: scale(0.98); }
 
     .mini-art { width: 42px; height: 42px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
     .avatar {
       width: 42px; height: 42px; border-radius: 50%;
-      background: linear-gradient(135deg, #27272a, #3f3f46);
-      border: 1px solid rgba(255,255,255,0.22);
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 15px; flex-shrink: 0;
+      background: linear-gradient(135deg, #27272a, #3f3f46); border: 1px solid rgba(255,255,255,0.24);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; flex-shrink: 0;
+      transition: filter 0.4s ease;
     }
     .blurred { filter: blur(5px); }
 
-    /* Blind Chat */
-    .reveal-bar {
-      width: 100%; height: 4px; border-radius: 99px;
-      background: rgba(255,255,255,0.12); overflow: hidden; margin-top: 8px;
-    }
-    .reveal-fill { height: 100%; background: #fff; transition: width 0.35s ease; }
-    .chat-box {
-      display: flex; flex-direction: column; gap: 8px;
-      min-height: 180px; max-height: 260px; overflow-y: auto;
-      margin: 14px 0; padding-right: 4px;
-    }
+    /* Blind Chat & Comments */
+    .reveal-bar { width: 100%; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; margin-top: 8px; }
+    .reveal-fill { height: 100%; background: linear-gradient(90deg, var(--green), #fff); transition: width 0.35s ease; }
+    .chat-box { display: flex; flex-direction: column; gap: 8px; min-height: 190px; max-height: 270px; overflow-y: auto; margin: 14px 0; padding-right: 4px; }
     .msg { max-width: 80%; padding: 9px 13px; border-radius: 16px; font-size: 13px; line-height: 1.45; word-wrap: break-word; }
     .msg.me { align-self: flex-end; background: #fff; color: #09090b; border-bottom-right-radius: 4px; }
     .msg.them { align-self: flex-start; background: rgba(255,255,255,0.12); color: #fff; border-bottom-left-radius: 4px; }
     .msg small { display: block; font-size: 10px; font-weight: 700; opacity: 0.6; margin-bottom: 2px; }
+    .insta-unlock {
+      display: none; margin-top: 8px; padding: 8px 12px; border-radius: 12px;
+      background: rgba(74, 222, 128, 0.14); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: var(--green); font-size: 12px; font-weight: 700; text-align: center;
+    }
+    .insta-unlock.show { display: block; }
 
-    /* Thermal Receipt Roast Card */
+    /* Roast Thermal Receipt */
     .receipt {
-      background: #f8f8fa; color: #0b0b0e;
-      border-radius: 18px; padding: 20px 18px;
-      font-family: "JetBrains Mono", ui-monospace, monospace;
-      font-size: 12px; line-height: 1.65;
-      box-shadow: 0 20px 45px rgba(0,0,0,0.45);
+      background: #f8f8fa; color: #0b0b0e; border-radius: 18px; padding: 20px 18px;
+      font-family: "JetBrains Mono", monospace; font-size: 12px; line-height: 1.65;
     }
     .receipt-head { display: flex; justify-content: space-between; align-items: baseline; }
     .receipt-title { font-weight: 800; font-size: 16px; letter-spacing: -0.04em; }
@@ -492,20 +486,32 @@
   <div class="grain"></div>
 
   <div class="app">
-    <div class="toast" id="toast"></div>
+    <div class="toast" id="toast" onclick="onToastClick()"></div>
+    <button class="new-drop-pill" id="new-drop-pill" onclick="jumpToTopDrop()">↑ New live drop</button>
 
-    <div class="topbar">
-      <div class="brand" onclick="openProfileEdit()" title="Edit profile">
-        <span class="live-dot"></span>hangme
+    <div class="top-wrap">
+      <div class="topbar">
+        <div class="brand" onclick="openProfileEdit()" title="Edit profile">
+          <span class="live-dot"></span>hangmee
+        </div>
+        <div class="top-right">
+          <button class="glass-pill icon-only" onclick="shareApp()" title="Share hangmee">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          </button>
+          <button class="glass-pill" id="mute-btn" onclick="toggleMute()">
+            <span id="mute-icon"></span>
+            <span id="mute-label">Tap Sound</span>
+          </button>
+        </div>
       </div>
-      <div class="top-right">
-        <button class="glass-pill icon-only" onclick="shareApp()" title="Share hangme">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-        </button>
-        <button class="glass-pill" id="mute-btn" onclick="toggleMute()">
-          <span id="mute-icon"></span>
-          <span id="mute-label">Unmute</span>
-        </button>
+
+      <div class="mood-bar" id="mood-bar">
+        <button class="mood-pill active" onclick="selectMood('all', this)">For You</button>
+        <button class="mood-pill" onclick="selectMood('sad', this)">2AM Sad</button>
+        <button class="mood-pill" onclick="selectMood('bollywood', this)">Bollywood</button>
+        <button class="mood-pill" onclick="selectMood('punjabi', this)">Punjabi & DHH</button>
+        <button class="mood-pill" onclick="selectMood('indie', this)">Indie Chill</button>
+        <button class="mood-pill" onclick="selectMood('global', this)">Global Hits</button>
       </div>
     </div>
 
@@ -517,14 +523,14 @@
           <span class="icon-box">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
           </span>
-          Feed
+          Reels
         </button>
-        <button class="dock-btn" id="nav-matches" onclick="openSheet('matches-sheet', 'nav-matches')">
+        <button class="dock-btn" id="nav-radar" onclick="openSheet('radar-sheet', 'nav-radar')">
           <span class="icon-box">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             <span class="badge-dot" id="match-badge">0</span>
           </span>
-          Matches
+          Radar
         </button>
         <button class="dock-btn" id="nav-roast" onclick="openSheet('roast-sheet', 'nav-roast')">
           <span class="icon-box">
@@ -542,39 +548,59 @@
     </div>
   </div>
 
-  <div class="kb-hint">↑ ↓ scroll · space play</div>
+  <div class="kb-hint">↑ ↓ infinite scroll · space play</div>
 
   <!-- Onboarding / Profile Modal -->
   <div class="sheet-bg center" id="onboard-modal">
     <div class="sheet modal">
       <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
         <span class="live-dot"></span>
-        <span style="font-size:11px; font-weight:700; letter-spacing:0.08em; opacity:0.65;">HANGME LIVE</span>
+        <span style="font-size:11px; font-weight:700; letter-spacing:0.08em; opacity:0.65;">HANGMEE LIVE</span>
       </div>
-      <h2 style="font-size:22px; font-weight:800; letter-spacing:-0.04em; margin-bottom:4px;">drop songs. match vibes.</h2>
-      <p style="font-size:13px; color:var(--muted); margin-bottom:18px;">Same song like ya replay karoge toh friends ke saath blind chat unlock hoga.</p>
+      <h2 style="font-size:22px; font-weight:800; letter-spacing:-0.04em; margin-bottom:4px;">music se strangers ko dost banao.</h2>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:16px;">Infinite music reels scroll kar, same song vibe pe blind chat & Insta unlock hoga.</p>
       <input class="input" style="margin-bottom:10px;" id="ob-name" placeholder="Your name (e.g. Nixay)" maxlength="24" />
-      <input class="input" style="margin-bottom:12px;" id="ob-city" placeholder="City (e.g. Palghar / Ahmedabad)" maxlength="24" />
-      <div style="font-size:11.5px; color:var(--muted); margin-bottom:8px; font-weight:600;">Pick your mood</div>
+      <input class="input" style="margin-bottom:10px;" id="ob-city" placeholder="City (e.g. Palghar / Ahmedabad)" maxlength="24" />
+      <input class="input" style="margin-bottom:12px;" id="ob-insta" placeholder="Instagram @handle (optional, unlocks after 10 msgs)" maxlength="30" />
+      <div style="font-size:11.5px; color:var(--muted); margin-bottom:8px; font-weight:600;">Pick your vibe</div>
       <div class="vibe-chips" id="vibe-chips">
         <span class="chip selected" onclick="pickVibe(this)">#LateNight</span>
-        <span class="chip" onclick="pickVibe(this)">#BollywoodSad</span>
+        <span class="chip" onclick="pickVibe(this)">#2AMSad</span>
         <span class="chip" onclick="pickVibe(this)">#PunjabiHype</span>
         <span class="chip" onclick="pickVibe(this)">#IndieChill</span>
       </div>
-      <button class="btn-primary" onclick="saveProfile()">Enter hangme →</button>
+      <button class="btn-primary" onclick="saveProfile()">Start Vibing →</button>
     </div>
   </div>
 
-  <!-- Matches Sheet -->
-  <div class="sheet-bg" id="matches-sheet" onclick="bgClose(event, 'matches-sheet')">
+  <!-- Radar: Live Strangers + Matches Sheet -->
+  <div class="sheet-bg" id="radar-sheet" onclick="bgClose(event, 'radar-sheet')">
     <div class="sheet">
       <div class="sheet-handle"></div>
       <div class="sheet-head">
-        <h3>Live Matches</h3>
+        <h3>Strangers Radar</h3>
         <button class="glass-pill" onclick="closeAllSheets()">Close</button>
       </div>
+      <div class="sec-label">Vibing right now (tap to connect)</div>
+      <div class="strangers-strip" id="live-strangers"></div>
+      <div class="sec-label">Your Blind Chats & Matches</div>
       <div id="matches-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- Song Vibe Notes (Insta Reels Comments) -->
+  <div class="sheet-bg" id="comments-sheet" onclick="bgClose(event, 'comments-sheet')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h3 id="comments-title" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-right:8px;">Vibe Notes</h3>
+        <button class="glass-pill" onclick="closeAllSheets()">Close</button>
+      </div>
+      <div class="chat-box" id="comments-list"></div>
+      <div style="display:flex; gap:8px;">
+        <input class="input" id="comment-input" placeholder="Drop a 2AM thought on this song..." maxlength="140" onkeydown="if(event.key==='Enter') postComment()" />
+        <button class="glass-pill" style="padding:0 18px; background:#fff; color:#09090b; font-weight:800;" onclick="postComment()">Post</button>
+      </div>
     </div>
   </div>
 
@@ -590,12 +616,13 @@
             <div id="chat-sub" style="font-size:11.5px; color:var(--muted);"></div>
           </div>
         </div>
-        <button class="glass-pill" onclick="openSheet('matches-sheet', 'nav-matches')">Back</button>
+        <button class="glass-pill" onclick="openSheet('radar-sheet', 'nav-radar')">Back</button>
       </div>
       <div class="reveal-bar"><div class="reveal-fill" id="reveal-fill" style="width:0%"></div></div>
+      <div class="insta-unlock" id="chat-insta-pill"></div>
       <div class="chat-box" id="chat-box"></div>
       <div style="display:flex; gap:8px;">
-        <input class="input" id="chat-input" placeholder="Drop a message..." onkeydown="if(event.key==='Enter') sendMsg()" />
+        <input class="input" id="chat-input" placeholder="Say hi to your match..." onkeydown="if(event.key==='Enter') sendMsg()" />
         <button class="glass-pill" style="padding:0 18px; background:#fff; color:#09090b; font-weight:800;" onclick="sendMsg()">Send</button>
       </div>
     </div>
@@ -611,16 +638,17 @@
       </div>
       <div class="receipt">
         <div class="receipt-head">
-          <div class="receipt-title">hangme // receipt</div>
-          <div id="roast-date" style="font-size:10.5px; opacity:0.6;">LIVE</div>
+          <div class="receipt-title">hangmee // receipt</div>
+          <div style="font-size:10.5px; opacity:0.6;">LIVE</div>
         </div>
         <div id="roast-user" style="font-size:11px; opacity:0.7; margin-top:2px;">GUEST</div>
         <div class="receipt-dash"></div>
+        <div class="receipt-row"><span>SONGS SCROLLED</span><strong id="r-songs">1</strong></div>
         <div class="receipt-row"><span>LIKED TRACKS</span><strong id="r-likes">0</strong></div>
         <div class="receipt-row"><span>TOTAL REPLAYS</span><strong id="r-replays">0</strong></div>
-        <div class="receipt-row"><span>LIVE MATCHES</span><strong id="r-matches">0</strong></div>
+        <div class="receipt-row"><span>STRANGER MATCHES</span><strong id="r-matches">0</strong></div>
         <div class="receipt-dash"></div>
-        <div id="roast-text" style="font-weight:500;">Like ya Replay maar bro, roast yahin banega.</div>
+        <div id="roast-text" style="font-weight:500;">Like ya Replay maar bro, tera roast yahin print hoga.</div>
         <div class="receipt-dash"></div>
         <div style="text-align:center; font-size:10.5px; opacity:0.65;">hangmee.vercel.app</div>
       </div>
@@ -633,11 +661,11 @@
     <div class="sheet">
       <div class="sheet-handle"></div>
       <div class="sheet-head">
-        <h3>Drop a Vibe Live</h3>
+        <h3>Drop a Song Live</h3>
         <button class="glass-pill" onclick="closeAllSheets()">Close</button>
       </div>
       <div style="display:flex; gap:8px;">
-        <input class="input" id="search-input" placeholder="Search song or artist (e.g. Arijit, Weeknd)..." onkeydown="if(event.key==='Enter') searchSong()" />
+        <input class="input" id="search-input" placeholder="Search any song or artist..." onkeydown="if(event.key==='Enter') searchSong()" />
         <button class="glass-pill" style="padding:0 18px; background:#fff; color:#09090b; font-weight:800;" onclick="searchSong()">Go</button>
       </div>
       <div id="search-results" style="display:flex; flex-direction:column; gap:8px; margin-top:14px;"></div>
@@ -666,20 +694,49 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // State
-    let me = JSON.parse(localStorage.getItem('hangme_me') || 'null');
+    // Infinite Discovery Query Pools by Mood
+    const MOOD_POOLS = {
+      all: [
+        "Arijit Singh", "The Weeknd", "Anuv Jain", "AP Dhillon", "Pritam",
+        "Diljit Dosanjh", "Billie Eilish", "Atif Aslam", "Karan Aujla", "Lana Del Rey",
+        "King", "Prateek Kuhad", "Frank Ocean", "Shreya Ghoshal", "Seedhe Maut",
+        "Travis Scott", "Darshan Raval", "Arctic Monkeys", "KK", "SZA",
+        "Shubh", "Cigarettes After Sex", "A.R. Rahman", "Joji", "Mitraz",
+        "Bruno Mars", "Vishal Mishra", "Kendrick Lamar", "Ritviz", "Coldplay",
+        "Mohit Chauhan", "Post Malone", "Talwiinder", "Tame Impala", "Jubin Nautiyal",
+        "Drake", "Aditya Rikhari", "Chase Atlantic", "Armaan Malik", "Bayaan",
+        "Kr$na", "Kaavish", "Divine", "Olivia Rodrigo", "Zaeden", "Hasan Raheem"
+      ],
+      sad: ["Arijit Singh sad", "Anuv Jain", "Joji", "Cigarettes After Sex", "KK", "Atif Aslam", "Prateek Kuhad", "Billie Eilish", "Lana Del Rey", "Vishal Mishra", "Bayaan", "Aditya Rikhari", "Frank Ocean", "Kaavish", "Darshan Raval"],
+      bollywood: ["Pritam", "Arijit Singh", "A.R. Rahman", "Atif Aslam", "Mohit Chauhan", "Shreya Ghoshal", "KK", "Vishal-Shekhar", "Amit Trivedi", "Sachin-Jigar", "Armaan Malik", "Jubin Nautiyal", "Sachet Tandon", "Mithoon"],
+      punjabi: ["AP Dhillon", "Karan Aujla", "Diljit Dosanjh", "Shubh", "Talwiinder", "Seedhe Maut", "King", "Divine", "Kr$na", "Sidhu Moose Wala", "PropheC", "Badshah", "Hanumankind", "Raftaar"],
+      indie: ["Anuv Jain", "Prateek Kuhad", "Mitraz", "Aditya Rikhari", "Ritviz", "Zaeden", "Hasan Raheem", "When Chai Met Toast", "The Local Train", "Bayaan", "Osho Jain", "Taba Chake", "Lifafa", "Bharat Chauhan"],
+      global: ["The Weeknd", "Frank Ocean", "SZA", "Travis Scott", "Billie Eilish", "Arctic Monkeys", "Tame Impala", "Chase Atlantic", "Post Malone", "Drake", "Kendrick Lamar", "Bruno Mars", "Lana Del Rey", "Coldplay", "Olivia Rodrigo"]
+    };
+
+    // State (preserves existing profile if user visited before)
+    let me = JSON.parse(localStorage.getItem('hangmee_me') || localStorage.getItem('hangme_me') || 'null');
     let selectedVibe = me?.vibe || '#LateNight';
-    let liveTracks = [];
-    let starterTracks = [];
+    let currentMood = 'all';
+    let queryDeck = [];
+    let queryPtr = 0;
+    let seenTrackIds = new Set();
     let tracks = [];
+    let pendingLiveDrops = [];
     let currentIdx = 0;
+    let songsScrolled = 1;
     let isMuted = true;
-    let likes = new Set(JSON.parse(localStorage.getItem('hangme_likes') || '[]'));
-    let replays = JSON.parse(localStorage.getItem('hangme_replays') || '{}');
+    let isLoadingMore = false;
+    let likes = new Set(JSON.parse(localStorage.getItem('hangmee_likes') || localStorage.getItem('hangme_likes') || '[]'));
+    let replays = JSON.parse(localStorage.getItem('hangmee_replays') || localStorage.getItem('hangme_replays') || '{}');
     let matches = [];
+    let liveStrangers = [];
     let lastSearchResults = [];
     let activeChat = null;
+    let activeCommentTrack = null;
     let chatUnsub = null;
+    let commentsUnsub = null;
+    let toastAction = null;
     let lastTap = 0;
     let observer = null;
     const audio = document.getElementById('audio');
@@ -688,11 +745,14 @@
     const mutedSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
     const soundSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
     const heartSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+    const commentSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`;
     const repeatSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`;
+    const sendSvg = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`;
     const playSvg = `<svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
     const pauseSvg = `<svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`;
 
     const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
 
     // Visualizer Canvas
     const canvas = document.getElementById('viz');
@@ -704,10 +764,10 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const cx = canvas.width / 2, cy = canvas.height / 2;
       const active = !audio.paused && !isMuted;
-      ph += active ? 0.048 : 0.01;
+      ph += active ? 0.05 : 0.01;
       for (let i = 0; i < 3; i++) {
-        const base = Math.min(cx, cy) * (0.46 + i * 0.16);
-        const wave = active ? Math.sin(ph * (1.7 + i * 0.35)) * 16 : Math.sin(ph + i) * 3;
+        const base = Math.min(cx, cy) * (0.45 + i * 0.16);
+        const wave = active ? Math.sin(ph * (1.7 + i * 0.35)) * 18 : Math.sin(ph + i) * 3;
         ctx.beginPath();
         ctx.arc(cx, cy, base + wave, 0, Math.PI * 2);
         ctx.strokeStyle = `rgba(255,255,255,${active ? 0.095 - i * 0.025 : 0.032})`;
@@ -719,19 +779,21 @@
 
     function updateMuteUI() {
       document.getElementById('mute-icon').innerHTML = isMuted ? mutedSvg : soundSvg;
-      document.getElementById('mute-label').textContent = isMuted ? 'Unmute' : 'Sound On';
+      document.getElementById('mute-label').textContent = isMuted ? 'Tap Sound' : 'Sound On';
     }
     updateMuteUI();
 
-    function showToast(msg) {
+    function showToast(msg, onClick = null) {
       const t = document.getElementById('toast');
       t.textContent = msg;
+      toastAction = onClick;
       t.classList.add('show');
       clearTimeout(t._timer);
-      t._timer = setTimeout(() => t.classList.remove('show'), 2400);
+      t._timer = setTimeout(() => { t.classList.remove('show'); toastAction = null; }, 2800);
     }
+    window.onToastClick = () => { if (toastAction) { toastAction(); document.getElementById('toast').classList.remove('show'); } };
 
-    // Profile / Onboarding
+    // Onboarding / Profile
     window.pickVibe = (el) => {
       document.querySelectorAll('#vibe-chips .chip').forEach(c => c.classList.remove('selected'));
       el.classList.add('selected');
@@ -742,6 +804,7 @@
       if (me) {
         document.getElementById('ob-name').value = me.name || '';
         document.getElementById('ob-city').value = me.city || '';
+        document.getElementById('ob-insta').value = me.insta || '';
       }
       document.getElementById('onboard-modal').classList.add('open');
     };
@@ -749,17 +812,27 @@
     window.saveProfile = () => {
       const name = document.getElementById('ob-name').value.trim();
       const city = document.getElementById('ob-city').value.trim() || 'India';
+      const instaRaw = document.getElementById('ob-insta').value.trim().replace(/^@/, '');
       if (!name) return showToast('Naam toh daal bro!');
       const isNew = !me;
       me = {
         id: me?.id || ('u_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36)),
-        name, city, vibe: selectedVibe
+        name, city, insta: instaRaw, vibe: selectedVibe
       };
-      localStorage.setItem('hangme_me', JSON.stringify(me));
+      localStorage.setItem('hangmee_me', JSON.stringify(me));
       document.getElementById('onboard-modal').classList.remove('open');
-      showToast(`Hey ${name} · ${selectedVibe}`);
+
+      // Unlock audio immediately on user gesture!
+      isMuted = false;
+      audio.muted = false;
+      updateMuteUI();
+      showToast(`Welcome ${name} · ${selectedVibe}`);
       updateRoast();
       if (isNew) initApp();
+      else {
+        audio.play().catch(() => {});
+        updatePresence(tracks[currentIdx]);
+      }
     };
 
     if (!me) {
@@ -768,144 +841,305 @@
       initApp();
     }
 
+    function resetQueryDeck(mood) {
+      currentMood = mood;
+      queryDeck = shuffle(MOOD_POOLS[mood] || MOOD_POOLS.all);
+      queryPtr = 0;
+    }
+
     async function initApp() {
-      document.getElementById('feed').innerHTML = '<div style="height:100dvh; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:13px; font-weight:600;">tuning live vibes...</div>';
+      resetQueryDeck('all');
       updateRoast();
-
-      // 1. Load curated starter tracks so feed is always rich
-      try {
-        const qs = ["The Weeknd", "Arijit Singh", "Anuv Jain", "AP Dhillon", "Pritam"];
-        const res = await Promise.all(
-          qs.map(q => fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=3`).then(r => r.json()).then(d => d.results || []).catch(() => []))
-        );
-        starterTracks = res.flat().filter(t => t.previewUrl).map(t => ({
-          id: String(t.trackId),
-          title: t.trackName,
-          artist: t.artistName,
-          art: (t.artworkUrl100 || '').replace('100x100', '600x600'),
-          preview: t.previewUrl,
-          droppedBy: 'hangme',
-          likesCount: 0,
-          replaysCount: 0
-        }));
-      } catch (e) { starterTracks = []; }
-
-      mergeAndRender();
-
-      // 2. Listen to Live Dropped Tracks in Firestore
-      try {
-        onSnapshot(query(collection(db, 'tracks'), orderBy('createdAt', 'desc'), limit(25)), (snap) => {
-          liveTracks = snap.docs.map(d => ({ ...d.data(), docId: d.id }));
-          mergeAndRender();
-        });
-      } catch (e) { console.warn(e); }
-
-      // 3. Listen to User's Live Matches
-      try {
-        onSnapshot(query(collection(db, 'matches'), where('users', 'array-contains', me.id)), (snap) => {
-          matches = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          updateMatchBadge();
-          updateRoast();
-          if (document.getElementById('matches-sheet').classList.contains('open')) renderMatches();
-        });
-      } catch (e) { console.warn(e); }
+      setupObserver();
+      await loadInitialFeed();
+      listenFirestore();
     }
 
-    function mergeAndRender() {
-      const seen = new Set();
-      const combined = [];
-      for (const t of [...liveTracks, ...starterTracks]) {
-        if (!t.id || !t.preview || seen.has(t.id)) continue;
-        seen.add(t.id);
-        combined.push(t);
-      }
-      const prevId = tracks[currentIdx]?.id;
-      tracks = combined;
-      if (!tracks.length) return;
-      renderFeed(prevId);
-    }
-
-    function renderFeed(keepTrackId) {
+    function setupObserver() {
       const feed = document.getElementById('feed');
-      const targetIdx = keepTrackId ? Math.max(0, tracks.findIndex(t => t.id === keepTrackId)) : 0;
-
-      feed.innerHTML = tracks.map((t, i) => {
-        const isLiked = likes.has(t.id);
-        const likeDisp = Math.max(t.likesCount || 0, isLiked ? 1 : 0);
-        const repDisp = Math.max(t.replaysCount || 0, replays[t.id] || 0);
-        const isCommunity = t.droppedBy && t.droppedBy !== 'hangme';
-        return `
-          <section class="slide ${i === targetIdx ? 'in-view' : ''}" data-idx="${i}">
-            <div class="reel-card" onmousemove="tiltCard(event, this)" onmouseleave="resetTilt(this)" onclick="handleCardTap(event, ${i})">
-              <img class="cover" src="${esc(t.art)}" alt="${esc(t.title)}" loading="lazy" />
-              <div class="spotlight"></div>
-              <div class="tap-flash" id="flash-${i}"></div>
-
-              <div class="card-top">
-                <div class="vibe-badge"><i></i>${isCommunity ? 'LIVE DROP' : 'LIVE NOW'}</div>
-                <div class="vinyl"><img src="${esc(t.art)}" alt="" /></div>
-              </div>
-
-              <div class="card-meta">
-                <div class="meta-text">
-                  <div class="title-row">
-                    <div class="track-title">${esc(t.title)}</div>
-                    <div class="eq"><i></i><i></i><i></i></div>
-                  </div>
-                  <div class="track-artist">${esc(t.artist)}</div>
-                  <div class="dropped-pill">dropped by @${esc(t.droppedBy || 'hangme')}</div>
-                </div>
-
-                <div class="card-actions">
-                  <div class="act-wrap">
-                    <button class="rail-btn ${isLiked ? 'liked' : ''}" id="like-btn-${i}" onclick="likeTrack(event, ${i})">${heartSvg}</button>
-                    <div class="rail-count" id="like-cnt-${i}">${likeDisp}</div>
-                  </div>
-                  <div class="act-wrap">
-                    <button class="rail-btn" id="rep-btn-${i}" onclick="replayTrack(event, ${i})">${repeatSvg}</button>
-                    <div class="rail-count" id="rep-cnt-${i}">${repDisp}</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="card-progress" id="prog-${i}"></div>
-            </div>
-          </section>
-        `;
-      }).join('');
-
       if (observer) observer.disconnect();
       observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
           const slide = entry.target;
           const idx = Number(slide.dataset.idx);
           slide.classList.toggle('in-view', entry.isIntersecting);
-          if (entry.isIntersecting && idx !== currentIdx) activateSlide(idx);
+          if (entry.isIntersecting && idx !== currentIdx) {
+            activateSlide(idx);
+          }
         });
-      }, { root: feed, threshold: 0.65 });
-
-      document.querySelectorAll('.slide').forEach(s => observer.observe(s));
-      activateSlide(targetIdx, Boolean(keepTrackId));
+      }, { root: feed, threshold: 0.62 });
     }
 
-    function activateSlide(idx, keepAudioIfSame = false) {
+    async function loadInitialFeed() {
+      const feed = document.getElementById('feed');
+      feed.innerHTML = '<div id="feed-loader" style="height:100dvh; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:13px; font-weight:600;">tuning infinite vibes...</div>';
+      tracks = [];
+      seenTrackIds.clear();
+      currentIdx = -1;
+
+      const initialBatch = [];
+
+      // 1. Check ?track= deep link
+      const sharedTrackId = new URLSearchParams(location.search).get('track');
+      if (sharedTrackId) {
+        try {
+          const d = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(sharedTrackId)}`).then(r => r.json());
+          const t = d.results?.[0];
+          if (t?.previewUrl) initialBatch.push(mapItunesTrack(t, 'shared'));
+        } catch (e) {}
+      }
+
+      // 2. Load recent community drops from Firestore (only in 'all' mood)
+      if (currentMood === 'all') {
+        try {
+          const snap = await getDocs(query(collection(db, 'tracks'), orderBy('createdAt', 'desc'), limit(10)));
+          snap.docs.forEach(d => {
+            const data = d.data();
+            if (data.preview && data.id) initialBatch.push({ ...data, docId: d.id });
+          });
+        } catch (e) {}
+      }
+
+      // 3. Fetch first iTunes discovery batch
+      const fetched = await fetchNextItunesBatch(3);
+      initialBatch.push(...fetched);
+
+      feed.innerHTML = '';
+      appendTracks(initialBatch);
+      if (tracks.length) activateSlide(0);
+    }
+
+    function mapItunesTrack(t, droppedBy = 'hangmee') {
+      return {
+        id: String(t.trackId),
+        title: t.trackName,
+        artist: t.artistName,
+        art: (t.artworkUrl100 || '').replace('100x100', '600x600'),
+        preview: t.previewUrl,
+        droppedBy,
+        likesCount: 0,
+        replaysCount: 0
+      };
+    }
+
+    async function fetchNextItunesBatch(queryCount = 2) {
+      const picked = [];
+      for (let k = 0; k < queryCount; k++) {
+        if (queryPtr >= queryDeck.length) {
+          queryDeck = shuffle(MOOD_POOLS[currentMood] || MOOD_POOLS.all);
+          queryPtr = 0;
+        }
+        picked.push(queryDeck[queryPtr++]);
+      }
+      const results = await Promise.all(
+        picked.map(q =>
+          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=6`)
+            .then(r => r.json())
+            .then(d => (d.results || []).filter(t => t.previewUrl))
+            .catch(() => [])
+        )
+      );
+      return shuffle(results.flat().map(t => mapItunesTrack(t)));
+    }
+
+    // TRUE INFINITE SCROLL APPEND (zero scroll jump, zero audio cut!)
+    async function loadMoreTracks() {
+      if (isLoadingMore) return;
+      isLoadingMore = true;
+      try {
+        let fresh = [];
+        for (let tries = 0; tries < 3 && fresh.length < 4; tries++) {
+          const batch = await fetchNextItunesBatch(2);
+          for (const t of batch) {
+            if (!seenTrackIds.has(t.id)) fresh.push(t);
+          }
+          // If user scrolled past hundreds of songs and exhausted unique IDs, allow smart remix loop
+          if (tries === 2 && fresh.length === 0) {
+            seenTrackIds.clear();
+            fresh = batch;
+          }
+        }
+        appendTracks(fresh);
+      } finally {
+        isLoadingMore = false;
+      }
+    }
+
+    function appendTracks(newItems) {
+      const feed = document.getElementById('feed');
+      const frag = document.createDocumentFragment();
+      const addedSlides = [];
+
+      for (const t of newItems) {
+        if (!t?.id || !t?.preview || seenTrackIds.has(t.id)) continue;
+        seenTrackIds.add(t.id);
+        const idx = tracks.length;
+        tracks.push(t);
+
+        const sec = document.createElement('section');
+        sec.className = 'slide' + (idx === 0 ? ' in-view' : '');
+        sec.dataset.idx = String(idx);
+        const isLiked = likes.has(t.id);
+        const likeDisp = Math.max(t.likesCount || 0, isLiked ? 1 : 0);
+        const repDisp = Math.max(t.replaysCount || 0, replays[t.id] || 0);
+        const isCommunity = t.droppedBy && t.droppedBy !== 'hangmee' && t.droppedBy !== 'shared';
+
+        sec.innerHTML = `
+          <div class="reel-card" onmousemove="tiltCard(event, this)" onmouseleave="resetTilt(this)" onclick="handleCardTap(event, ${idx})">
+            <img class="cover" src="${esc(t.art)}" alt="${esc(t.title)}" loading="lazy" />
+            <div class="spotlight"></div>
+            <div class="big-heart" id="bheart-${idx}">♥</div>
+            <div class="tap-flash" id="flash-${idx}"></div>
+
+            <div class="card-top">
+              <div class="vibe-badge"><i></i>${isCommunity ? 'LIVE DROP' : (t.droppedBy === 'shared' ? 'SHARED SONG' : 'INFINITE REEL')}</div>
+              <div class="vinyl"><img src="${esc(t.art)}" alt="" /></div>
+            </div>
+
+            <div class="card-meta">
+              <div class="meta-text">
+                <div class="title-row">
+                  <div class="track-title">${esc(t.title)}</div>
+                  <div class="eq"><i></i><i></i><i></i></div>
+                </div>
+                <div class="track-artist">${esc(t.artist)}</div>
+                <div class="meta-pills">
+                  <span class="dropped-pill">@${esc(t.droppedBy || 'hangmee')}</span>
+                </div>
+              </div>
+
+              <div class="card-actions">
+                <div class="act-wrap">
+                  <button class="rail-btn ${isLiked ? 'liked' : ''}" id="like-btn-${idx}" onclick="likeTrack(event, ${idx})">${heartSvg}</button>
+                  <div class="rail-count" id="like-cnt-${idx}">${likeDisp}</div>
+                </div>
+                <div class="act-wrap">
+                  <button class="rail-btn" onclick="openComments(event, ${idx})">${commentSvg}</button>
+                  <div class="rail-count">Notes</div>
+                </div>
+                <div class="act-wrap">
+                  <button class="rail-btn" id="rep-btn-${idx}" onclick="replayTrack(event, ${idx})">${repeatSvg}</button>
+                  <div class="rail-count" id="rep-cnt-${idx}">${repDisp}</div>
+                </div>
+                <div class="act-wrap">
+                  <button class="rail-btn" onclick="shareTrack(event, ${idx})">${sendSvg}</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="scrubber" onclick="seekAudio(event)">
+              <div class="scrubber-bg"><div class="card-progress" id="prog-${idx}"></div></div>
+            </div>
+          </div>
+        `;
+        frag.appendChild(sec);
+        addedSlides.push(sec);
+      }
+
+      feed.appendChild(frag);
+      addedSlides.forEach(s => observer.observe(s));
+    }
+
+    window.selectMood = async (mood, btn) => {
+      if (mood === currentMood) return;
+      document.querySelectorAll('.mood-pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      resetQueryDeck(mood);
+      await loadInitialFeed();
+      document.getElementById('feed').scrollTo({ top: 0 });
+    };
+
+    function activateSlide(idx) {
       const t = tracks[idx];
       if (!t) return;
-      const sameSrc = keepAudioIfSame && audio.src === t.preview;
       currentIdx = idx;
-      document.getElementById('ambient-bg').style.backgroundImage = `url('${t.art}')`;
-      document.querySelectorAll('.slide').forEach(s => s.classList.remove('playing'));
+      songsScrolled = Math.max(songsScrolled, idx + 1);
+      document.getElementById('ambient-bg').style.backgroundImage = `url("${t.art.replace(/"/g, '')}")`;
+      document.querySelectorAll('.slide.playing').forEach(s => s.classList.remove('playing'));
 
-      if (!sameSrc) {
-        audio.src = t.preview;
-      }
+      if (audio.src !== t.preview) audio.src = t.preview;
       audio.muted = isMuted;
       if (!isMuted) {
         audio.play().then(() => {
           document.querySelector(`.slide[data-idx="${idx}"]`)?.classList.add('playing');
-        }).catch(() => {});
+        }).catch(() => {
+          isMuted = true; updateMuteUI();
+        });
       }
+
+      // Broadcast live presence so strangers see what you're listening to!
+      updatePresence(t);
+
+      // Infinite scroll trigger: prefetch when within 4 cards of the end
+      if (idx >= tracks.length - 4) loadMoreTracks();
     }
+
+    function updatePresence(t) {
+      if (!me || !t) return;
+      setDoc(doc(db, 'presence', me.id), {
+        userId: me.id, name: me.name, city: me.city, vibe: me.vibe || '#LateNight', insta: me.insta || '',
+        trackId: t.id, trackTitle: t.title, trackArtist: t.artist, trackArt: t.art,
+        updatedAt: Date.now()
+      }, { merge: true }).catch(() => {});
+    }
+
+    function listenFirestore() {
+      // 1. Live new drops notification (without interrupting current scroll!)
+      let firstTrackSnap = true;
+      try {
+        onSnapshot(query(collection(db, 'tracks'), orderBy('createdAt', 'desc'), limit(5)), (snap) => {
+          if (firstTrackSnap) { firstTrackSnap = false; return; }
+          const fresh = snap.docs.map(d => ({ ...d.data(), docId: d.id })).filter(t => t.id && !seenTrackIds.has(t.id));
+          if (fresh.length) {
+            pendingLiveDrops = fresh;
+            document.getElementById('new-drop-pill').classList.add('show');
+          }
+        });
+      } catch (e) {}
+
+      // 2. Live Matches
+      try {
+        onSnapshot(query(collection(db, 'matches'), where('users', 'array-contains', me.id)), (snap) => {
+          matches = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          const b = document.getElementById('match-badge');
+          b.textContent = matches.length;
+          b.classList.toggle('show', matches.length > 0);
+          if (document.getElementById('radar-sheet').classList.contains('open')) renderRadar();
+        });
+      } catch (e) {}
+
+      // 3. Live Online Strangers (Radar)
+      try {
+        onSnapshot(query(collection(db, 'presence'), limit(24)), (snap) => {
+          const cutoff = Date.now() - 1000 * 60 * 30; // Active in last 30 mins
+          liveStrangers = snap.docs
+            .map(d => d.data())
+            .filter(u => u.userId !== me.id && (u.updatedAt || 0) > cutoff)
+            .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          if (document.getElementById('radar-sheet').classList.contains('open')) renderRadar();
+        });
+      } catch (e) {}
+    }
+
+    window.jumpToTopDrop = () => {
+      document.getElementById('new-drop-pill').classList.remove('show');
+      if (!pendingLiveDrops.length) return;
+      loadInitialFeed();
+      document.getElementById('feed').scrollTo({ top: 0, behavior: 'smooth' });
+      pendingLiveDrops = [];
+    };
+
+    // Card Interactions
+    window.tiltCard = (e, el) => {
+      if (!el.closest('.slide.in-view')) return;
+      const r = el.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width;
+      const y = (e.clientY - r.top) / r.height;
+      el.style.transform = `scale(1) rotateY(${(x - 0.5) * 8}deg) rotateX(${-(y - 0.5) * 8}deg)`;
+      const spot = el.querySelector('.spotlight');
+      if (spot) { spot.style.setProperty('--mx', `${x * 100}%`); spot.style.setProperty('--my', `${y * 100}%`); }
+    };
+    window.resetTilt = (el) => { el.style.transform = ''; };
 
     function flashCenterIcon(idx, playing) {
       const el = document.getElementById(`flash-${idx}`);
@@ -913,29 +1147,22 @@
       el.innerHTML = playing ? playSvg : pauseSvg;
       el.classList.add('show');
       clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.remove('show'), 450);
+      el._t = setTimeout(() => el.classList.remove('show'), 420);
     }
 
-    window.tiltCard = (e, el) => {
-      if (!el.closest('.slide.in-view')) return;
-      const r = el.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width;
-      const y = (e.clientY - r.top) / r.height;
-      el.style.transform = `scale(1) rotateY(${(x - 0.5) * 9}deg) rotateX(${-(y - 0.5) * 9}deg)`;
-      const spot = el.querySelector('.spotlight');
-      if (spot) { spot.style.setProperty('--mx', `${x * 100}%`); spot.style.setProperty('--my', `${y * 100}%`); }
-    };
-    window.resetTilt = (el) => { el.style.transform = ''; };
+    function popBigHeart(idx) {
+      const h = document.getElementById(`bheart-${idx}`);
+      if (!h) return;
+      h.classList.remove('pop'); void h.offsetWidth; h.classList.add('pop');
+    }
 
     window.handleCardTap = (e, idx) => {
       const now = Date.now();
       if (now - lastTap < 270) {
+        popBigHeart(idx);
         const t = tracks[idx];
-        if (t && !likes.has(t.id)) {
-          likeTrack(e, idx, true);
-        } else {
-          spawnHearts(e.clientX, e.clientY);
-        }
+        if (t && !likes.has(t.id)) likeTrack(e, idx, true);
+        else spawnHearts(e.clientX, e.clientY);
       } else {
         togglePlay(idx);
       }
@@ -943,16 +1170,10 @@
     };
 
     window.togglePlay = (idx = currentIdx) => {
-      if (isMuted) {
-        isMuted = false;
-        audio.muted = false;
-        updateMuteUI();
-      }
+      if (isMuted) { isMuted = false; audio.muted = false; updateMuteUI(); }
       const slide = document.querySelector(`.slide[data-idx="${idx}"]`);
       if (audio.paused) {
-        audio.play().catch(() => {});
-        slide?.classList.add('playing');
-        flashCenterIcon(idx, true);
+        audio.play().then(() => { slide?.classList.add('playing'); flashCenterIcon(idx, true); }).catch(() => {});
       } else {
         audio.pause();
         slide?.classList.remove('playing');
@@ -965,11 +1186,16 @@
       audio.muted = isMuted;
       updateMuteUI();
       const slide = document.querySelector(`.slide[data-idx="${currentIdx}"]`);
-      if (!isMuted) {
-        audio.play().then(() => slide?.classList.add('playing')).catch(() => {});
-      } else {
-        slide?.classList.remove('playing');
-      }
+      if (!isMuted) audio.play().then(() => slide?.classList.add('playing')).catch(() => {});
+      else slide?.classList.remove('playing');
+    };
+
+    window.seekAudio = (e) => {
+      e.stopPropagation();
+      if (!audio.duration) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      audio.currentTime = ratio * audio.duration;
     };
 
     audio.addEventListener('timeupdate', () => {
@@ -985,10 +1211,11 @@
         el.style.left = `${x}px`; el.style.top = `${y}px`;
         el.style.setProperty('--dx', `${(Math.random() - 0.5) * 120}px`);
         document.body.appendChild(el);
-        setTimeout(() => el.remove(), 900);
+        setTimeout(() => el.remove(), 880);
       }
     }
 
+    // Like, Replay & Stranger Matching
     window.likeTrack = async (e, idx, forceLike = false) => {
       e.stopPropagation();
       const t = tracks[idx];
@@ -1008,7 +1235,7 @@
         if (t.docId) updateDoc(doc(db, 'tracks', t.docId), { likesCount: increment(1) }).catch(() => {});
         await recordVibeAndMatch(t, 'like');
       }
-      localStorage.setItem('hangme_likes', JSON.stringify([...likes]));
+      localStorage.setItem('hangmee_likes', JSON.stringify([...likes]));
       updateRoast();
     };
 
@@ -1021,7 +1248,7 @@
       if (btn) { btn.classList.remove('spin-once'); void btn.offsetWidth; btn.classList.add('spin-once'); }
 
       replays[t.id] = (replays[t.id] || 0) + 1;
-      localStorage.setItem('hangme_replays', JSON.stringify(replays));
+      localStorage.setItem('hangmee_replays', JSON.stringify(replays));
       if (cntEl) cntEl.textContent = Number(cntEl.textContent) + 1;
       audio.currentTime = 0;
       if (!isMuted) audio.play().catch(() => {});
@@ -1036,119 +1263,180 @@
       try {
         await setDoc(doc(db, 'vibes', `${t.id}_${me.id}`), {
           trackId: t.id, trackTitle: t.title, trackArt: t.art,
-          userId: me.id, userName: me.name, userCity: me.city, userVibe: me.vibe || '#LateNight',
-          type, at: serverTimestamp()
+          userId: me.id, userName: me.name, userCity: me.city, userInsta: me.insta || '',
+          type, at: Date.now()
         }, { merge: true });
 
         const snap = await getDocs(query(collection(db, 'vibes'), where('trackId', '==', t.id)));
-        const others = snap.docs.map(d => d.data()).filter(v => v.userId !== me.id);
+        const others = snap.docs.map(d => d.data())
+          .filter(v => v.userId !== me.id)
+          .sort((a, b) => (b.at || 0) - (a.at || 0));
+
         if (others.length) {
-          const other = others[0];
-          const roomId = [me.id, other.userId].sort().join('_') + '_' + t.id;
-          const score = 84 + ((me.name.length + other.userName.length + t.title.length) % 15);
-          await setDoc(doc(db, 'matches', roomId), {
-            users: [me.id, other.userId],
-            names: { [me.id]: me.name, [other.userId]: other.userName },
-            cities: { [me.id]: me.city, [other.userId]: other.userCity || 'India' },
-            trackId: t.id, trackTitle: t.title, trackArt: t.art,
-            score, roomId, updatedAt: serverTimestamp()
-          }, { merge: true });
-          showToast(`Matched with ${other.userName} · ${score}% 🔥`);
+          // Pick the freshest stranger you haven't matched with yet on this song
+          const freshOther = others.find(o => !matches.some(m => m.roomId === [me.id, o.userId].sort().join('_') + '_' + t.id)) || others[0];
+          await createOrOpenMatch(freshOther.userId, freshOther.userName, freshOther.userCity, freshOther.userInsta, t.id, t.title, false);
         }
-      } catch (e) { console.warn('Sync error:', e); }
+      } catch (e) {}
     }
 
-    function updateMatchBadge() {
-      const b = document.getElementById('match-badge');
-      b.textContent = matches.length;
-      b.classList.toggle('show', matches.length > 0);
+    async function createOrOpenMatch(otherId, otherName, otherCity, otherInsta, trackId, trackTitle, openNow = false) {
+      const roomId = [me.id, otherId].sort().join('_') + '_' + trackId;
+      const score = 85 + ((me.name.length + (otherName || '').length + (trackTitle || '').length) % 14);
+      const matchObj = {
+        users: [me.id, otherId],
+        names: { [me.id]: me.name, [otherId]: otherName || 'Stranger' },
+        cities: { [me.id]: me.city, [otherId]: otherCity || 'India' },
+        instas: { [me.id]: me.insta || '', [otherId]: otherInsta || '' },
+        trackId, trackTitle, score, roomId, updatedAt: Date.now()
+      };
+      await setDoc(doc(db, 'matches', roomId), matchObj, { merge: true });
+
+      if (openNow) {
+        openChatObj(matchObj);
+      } else {
+        showToast(`⚡ Vibe Match: ${otherName} (${score}%) · Tap to chat`, () => openChatObj(matchObj));
+      }
     }
 
-    function setActiveNav(navId) {
-      document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById(navId || 'nav-feed')?.classList.add('active');
-    }
-
-    window.openSheet = (id, navId) => {
+    // Vibe Notes (Live Song Comments)
+    window.openComments = (e, idx) => {
+      e.stopPropagation();
+      const t = tracks[idx];
+      if (!t) return;
+      activeCommentTrack = t;
       closeAllSheets(false);
-      document.getElementById(id).classList.add('open');
-      if (navId) setActiveNav(navId);
-      if (id === 'matches-sheet') renderMatches();
-      if (id === 'roast-sheet') updateRoast();
-    };
+      document.getElementById('comments-title').textContent = `Notes · ${t.title}`;
+      document.getElementById('comments-sheet').classList.add('open');
 
-    window.closeAllSheets = (resetNav = true) => {
-      document.querySelectorAll('.sheet-bg').forEach(s => {
-        if (s.id !== 'onboard-modal') s.classList.remove('open');
+      if (commentsUnsub) commentsUnsub();
+      const box = document.getElementById('comments-list');
+      box.innerHTML = '<div style="text-align:center; color:var(--muted); font-size:12px; margin:auto 0;">Loading vibe notes...</div>';
+
+      commentsUnsub = onSnapshot(query(collection(db, 'tracks_notes', t.id, 'notes'), orderBy('at', 'asc'), limit(40)), (snap) => {
+        const list = snap.docs.map(d => d.data());
+        box.innerHTML = list.length
+          ? list.map((n, i) => `
+              <div class="row-card ${n.userId !== me?.id ? 'clickable' : ''}" onclick="${n.userId !== me?.id ? `connectFromNote(${i})` : ''}">
+                <div style="min-width:0;">
+                  <div style="font-size:12px; font-weight:700;">${esc(n.userName)} <span style="font-weight:500; color:var(--muted);">· ${esc(n.userCity || 'India')}</span></div>
+                  <div style="font-size:13px; color:rgba(255,255,255,0.9); margin-top:2px;">${esc(n.text)}</div>
+                </div>
+                ${n.userId !== me?.id ? '<span style="font-size:10.5px; font-weight:800; padding:5px 9px; border-radius:999px; background:rgba(255,255,255,0.14); flex-shrink:0;">Vibe →</span>' : ''}
+              </div>
+            `).join('')
+          : '<div style="text-align:center; color:var(--muted); font-size:12.5px; margin:auto 0;">First note drop kar bro — jo bhi stranger padhega, direct connect kar sakta hai!</div>';
+        window._lastNotes = list;
+        box.scrollTop = box.scrollHeight;
       });
-      if (resetNav) setActiveNav('nav-feed');
     };
 
-    window.bgClose = (e, id) => { if (e.target.id === id) closeAllSheets(); };
+    window.connectFromNote = (i) => {
+      const n = window._lastNotes?.[i];
+      if (!n || !activeCommentTrack || !me) return;
+      createOrOpenMatch(n.userId, n.userName, n.userCity, n.userInsta || '', activeCommentTrack.id, activeCommentTrack.title, true);
+    };
 
-    function renderMatches() {
+    window.postComment = async () => {
+      const inp = document.getElementById('comment-input');
+      const text = inp.value.trim();
+      if (!text || !activeCommentTrack || !me) return;
+      inp.value = '';
+      try {
+        await addDoc(collection(db, 'tracks_notes', activeCommentTrack.id, 'notes'), {
+          userId: me.id, userName: me.name, userCity: me.city, userInsta: me.insta || '',
+          text, at: serverTimestamp()
+        });
+      } catch (e) { showToast('Post fail hua, retry kar!'); }
+    };
+
+    // Radar & Blind Chat
+    function renderRadar() {
+      const strip = document.getElementById('live-strangers');
+      if (!liveStrangers.length) {
+        strip.innerHTML = `<div style="font-size:12px; color:var(--muted); padding:6px 0;">Abhi koi aur online nahi hai — link share kar doston ya strangers ke saath!</div>`;
+      } else {
+        strip.innerHTML = liveStrangers.map((u, idx) => `
+          <div class="stranger-node" onclick="connectStranger(${idx})">
+            <div class="note-bubble">🎵 ${esc(u.trackTitle || 'Vibing')}</div>
+            <div class="ring-avatar"><div class="ring-inner">${esc((u.name || '?').slice(0, 1).toUpperCase())}</div></div>
+            <div style="font-size:11.5px; font-weight:700; max-width:80px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(u.name)}</div>
+          </div>
+        `).join('');
+      }
+
       const box = document.getElementById('matches-list');
       if (!matches.length) {
         box.innerHTML = `<div class="row-card" style="color:var(--muted); font-size:13px; line-height:1.5;">
-          Apne doston ko link share kar — jab dono same song Like ya 2× Replay karoge, live match & blind chat yahin khulega!
+          Same gaana Like / 2× Replay karo ya upar live stranger pe tap karo — Blind Chat yahin khulega!
         </div>`;
         return;
       }
       box.innerHTML = matches.map((m, idx) => {
         const otherId = m.users.find(u => u !== me.id);
-        const otherName = m.names?.[otherId] || 'Friend';
+        const otherName = m.names?.[otherId] || 'Stranger';
         const otherCity = m.cities?.[otherId] || 'India';
-        const init = otherName.slice(0, 1).toUpperCase();
         return `
           <div class="row-card clickable" onclick="openChat(${idx})">
             <div style="display:flex; align-items:center; gap:12px; min-width:0;">
-              <div class="avatar blurred">${esc(init)}</div>
+              <div class="avatar blurred">${esc(otherName.slice(0, 1).toUpperCase())}</div>
               <div style="min-width:0;">
                 <div style="font-size:14px; font-weight:700;">${esc(otherName)} <span style="font-weight:500; color:var(--muted);">· ${esc(otherCity)}</span></div>
-                <div style="font-size:11.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Matched on "${esc(m.trackTitle)}"</div>
+                <div style="font-size:11.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">"${esc(m.trackTitle)}"</div>
               </div>
             </div>
-            <span style="font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:700; flex-shrink:0;">${m.score || 91}% →</span>
+            <span style="font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:700; flex-shrink:0;">${m.score || 92}% →</span>
           </div>
         `;
       }).join('');
     }
 
-    window.openChat = (idx) => {
-      const m = matches[idx];
-      if (!m) return;
+    window.connectStranger = (idx) => {
+      const u = liveStrangers[idx];
+      if (!u || !me) return;
+      createOrOpenMatch(u.userId, u.name, u.city, u.insta || '', u.trackId || 'radar', u.trackTitle || 'Live Vibe', true);
+    };
+
+    window.openChat = (idx) => { if (matches[idx]) openChatObj(matches[idx]); };
+
+    function openChatObj(m) {
       activeChat = m;
       const otherId = m.users.find(u => u !== me.id);
-      const otherName = m.names?.[otherId] || 'Friend';
+      const otherName = m.names?.[otherId] || 'Stranger';
+      const otherInsta = m.instas?.[otherId] || '';
 
       closeAllSheets(false);
-      setActiveNav('nav-matches');
+      setActiveNav('nav-radar');
       document.getElementById('chat-name').textContent = otherName;
       document.getElementById('chat-avatar').textContent = otherName.slice(0, 1).toUpperCase();
-      document.getElementById('chat-sub').textContent = `Matched on "${m.trackTitle}"`;
+      document.getElementById('chat-sub').textContent = `"${m.trackTitle}"`;
       document.getElementById('chat-sheet').classList.add('open');
 
       if (chatUnsub) chatUnsub();
       chatUnsub = onSnapshot(query(collection(db, 'matches', m.roomId, 'messages'), orderBy('at', 'asc')), (snap) => {
         const msgs = snap.docs.map(d => d.data());
-        const pct = Math.min(100, (msgs.length / 10) * 100);
-        document.getElementById('reveal-fill').style.width = `${pct}%`;
-        document.getElementById('chat-avatar').classList.toggle('blurred', msgs.length < 10);
-        document.getElementById('chat-sub').textContent = msgs.length >= 10
-          ? `Revealed! · "${m.trackTitle}"`
-          : `${msgs.length}/10 msgs to unblur · "${m.trackTitle}"`;
+        const revealed = msgs.length >= 10;
+        document.getElementById('reveal-fill').style.width = `${Math.min(100, (msgs.length / 10) * 100)}%`;
+        document.getElementById('chat-avatar').classList.toggle('blurred', !revealed);
+        document.getElementById('chat-sub').textContent = revealed
+          ? `Unlocked! · "${m.trackTitle}"`
+          : `${msgs.length}/10 msgs to reveal · "${m.trackTitle}"`;
+
+        const instaPill = document.getElementById('chat-insta-pill');
+        if (revealed && otherInsta) {
+          instaPill.textContent = `🎉 Instagram unlocked: @${otherInsta}`;
+          instaPill.classList.add('show');
+        } else {
+          instaPill.classList.remove('show');
+        }
 
         const box = document.getElementById('chat-box');
         box.innerHTML = msgs.length
-          ? msgs.map(msg => `
-              <div class="msg ${msg.senderId === me.id ? 'me' : 'them'}">
-                <small>${esc(msg.senderName)}</small>${esc(msg.text)}
-              </div>
-            `).join('')
-          : `<div style="text-align:center; color:var(--muted); font-size:12px; margin:auto 0;">Say hi! 10 messages ke baad avatar unblur hoga.</div>`;
+          ? msgs.map(msg => `<div class="msg ${msg.senderId === me.id ? 'me' : 'them'}"><small>${esc(msg.senderName)}</small>${esc(msg.text)}</div>`).join('')
+          : `<div style="text-align:center; color:var(--muted); font-size:12px; margin:auto 0;">Ice break kar bro! 10 messages ke baad profile & Instagram unlock hoga.</div>`;
         box.scrollTop = box.scrollHeight;
       });
-    };
+    }
 
     window.sendMsg = async () => {
       const inp = document.getElementById('chat-input');
@@ -1162,21 +1450,15 @@
       } catch (e) { showToast('Send fail hua, retry kar!'); }
     };
 
-    // Drop a Song (Search iTunes & Save Live)
+    // Drop a Song Live
     window.searchSong = async () => {
       const q = document.getElementById('search-input').value.trim();
       if (!q) return;
       const box = document.getElementById('search-results');
-      box.innerHTML = '<div style="font-size:12.5px; color:var(--muted); padding:8px 0;">Searching iTunes...</div>';
+      box.innerHTML = '<div style="font-size:12.5px; color:var(--muted); padding:8px 0;">Searching...</div>';
       try {
         const data = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=6`).then(r => r.json());
-        lastSearchResults = (data.results || []).filter(t => t.previewUrl).map(t => ({
-          id: String(t.trackId),
-          title: t.trackName,
-          artist: t.artistName,
-          art: (t.artworkUrl100 || '').replace('100x100', '600x600'),
-          preview: t.previewUrl
-        }));
+        lastSearchResults = (data.results || []).filter(t => t.previewUrl).map(t => mapItunesTrack(t, me?.name || 'anon'));
         box.innerHTML = lastSearchResults.length
           ? lastSearchResults.map((t, idx) => `
               <div class="row-card clickable" onclick="dropTrack(${idx})">
@@ -1190,9 +1472,9 @@
                 <span style="font-size:11px; font-weight:800; padding:6px 10px; border-radius:999px; background:#fff; color:#09090b; flex-shrink:0;">DROP</span>
               </div>
             `).join('')
-          : '<div style="font-size:12.5px; color:var(--muted);">Koi song nahi mila, dusra try kar.</div>';
+          : '<div style="font-size:12.5px; color:var(--muted);">Koi gaana nahi mila, dusra search kar.</div>';
       } catch (e) {
-        box.innerHTML = '<div style="font-size:12.5px; color:var(--muted);">Search error — internet check kar.</div>';
+        box.innerHTML = '<div style="font-size:12.5px; color:var(--muted);">Search error — net check kar.</div>';
       }
     };
 
@@ -1202,58 +1484,77 @@
       closeAllSheets();
       try {
         await addDoc(collection(db, 'tracks'), {
-          ...t,
-          droppedBy: me?.name || 'anon',
-          droppedCity: me?.city || 'India',
-          likesCount: 0,
-          replaysCount: 0,
-          createdAt: serverTimestamp()
+          ...t, droppedBy: me?.name || 'anon', droppedCity: me?.city || 'India',
+          likesCount: 0, replaysCount: 0, createdAt: serverTimestamp()
         });
+        showToast(`Dropped "${t.title}" live! 🔥`);
+        await loadInitialFeed();
         document.getElementById('feed').scrollTo({ top: 0, behavior: 'smooth' });
-        showToast(`Dropped "${t.title}" live!`);
-      } catch (e) {
-        showToast('Drop save nahi hua — Firestore test mode check kar!');
-      }
+      } catch (e) { showToast('Drop save nahi hua — Firestore check kar!'); }
     };
 
-    // Roast Generator
+    // Sharing & Roast
+    window.shareTrack = async (e, idx) => {
+      e.stopPropagation();
+      const t = tracks[idx];
+      if (!t) return;
+      const url = `https://hangmee.vercel.app/?track=${encodeURIComponent(t.id)}`;
+      if (navigator.share) {
+        try { await navigator.share({ title: `${t.title} on hangmee`, text: `Sun "${t.title}" by ${t.artist} on hangmee!`, url }); return; } catch (err) {}
+      }
+      navigator.clipboard.writeText(url).then(() => showToast('Song link copied! 🚀'));
+    };
+
+    window.shareApp = async () => {
+      const url = 'https://hangmee.vercel.app';
+      if (navigator.share) {
+        try { await navigator.share({ title: 'hangmee', text: 'Music sunke strangers ko dost banao — try hangmee!', url }); return; } catch (e) {}
+      }
+      navigator.clipboard.writeText(url).then(() => showToast('hangmee link copied! 🚀'));
+    };
+
     function updateRoast() {
       const rep = Object.values(replays).reduce((a, b) => a + b, 0);
       const l = likes.size;
       document.getElementById('roast-user').textContent = `${(me?.name || 'GUEST').toUpperCase()} · ${(me?.city || 'INDIA').toUpperCase()} · ${me?.vibe || '#LATENIGHT'}`;
+      document.getElementById('r-songs').textContent = songsScrolled;
       document.getElementById('r-likes').textContent = l;
       document.getElementById('r-replays').textContent = rep;
       document.getElementById('r-matches').textContent = matches.length;
 
-      let line = 'Like ya Replay maar bro, tera music roast yahin print hoga.';
+      let line = 'Thoda scroll kar aur Like/Replay maar bro, tera music roast yahin print hoga.';
       if (l + rep > 0) {
-        if (rep >= 4) line = `Looped ${rep}× already?? Certified 2 AM overthinker. Same song repeat karne se unka reply nahi aayega bro.`;
-        else if (l >= 4) line = `${l} likes in one session — tu playlist nahi, poora emotional breakdown curate kar raha hai.`;
-        else line = `Liked ${l} tracks & ${rep}× replays. Main-character energy full on, bas thoda aur scroll kar!`;
+        if (rep >= 4) line = `Looped ${rep}× already?? Certified 2 AM overthinker. Same gaana repeat karne se unka reply nahi aayega bro.`;
+        else if (l >= 4) line = `${l} likes in one session — tu playlist nahi, poora situationship soundtrack bana raha hai.`;
+        else line = `Scrolled ${songsScrolled} reels, ${l} likes & ${rep}× replays. Main-character energy full on!`;
       }
       document.getElementById('roast-text').textContent = line;
     }
 
     window.copyRoast = () => {
-      const text = `hangme // receipt for ${me?.name || 'me'}\n${document.getElementById('roast-text').textContent}\nTry it: https://hangmee.vercel.app`;
-      navigator.clipboard.writeText(text).then(() => showToast('Roast copied!')).catch(() => showToast('Copy failed'));
+      const txt = `hangmee // receipt for ${me?.name || 'me'}\n${document.getElementById('roast-text').textContent}\nTry it: https://hangmee.vercel.app`;
+      navigator.clipboard.writeText(txt).then(() => showToast('Roast copied!'));
     };
 
-    window.shareApp = async () => {
-      const shareData = {
-        title: 'hangme — vibe & match',
-        text: 'Apna favourite gaana drop kar hangme pe — dekhte hain kispe match hota hai!',
-        url: 'https://hangmee.vercel.app'
-      };
-      if (navigator.share) {
-        try { await navigator.share(shareData); } catch (e) {}
-      } else {
-        navigator.clipboard.writeText(shareData.url);
-        showToast('Link copied! Friends ko bhej de 🚀');
-      }
+    // Sheet Navigation
+    function setActiveNav(navId) {
+      document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(navId || 'nav-feed')?.classList.add('active');
+    }
+    window.openSheet = (id, navId) => {
+      closeAllSheets(false);
+      document.getElementById(id).classList.add('open');
+      if (navId) setActiveNav(navId);
+      if (id === 'radar-sheet') renderRadar();
+      if (id === 'roast-sheet') updateRoast();
     };
+    window.closeAllSheets = (resetNav = true) => {
+      document.querySelectorAll('.sheet-bg').forEach(s => { if (s.id !== 'onboard-modal') s.classList.remove('open'); });
+      if (resetNav) setActiveNav('nav-feed');
+    };
+    window.bgClose = (e, id) => { if (e.target.id === id) closeAllSheets(); };
 
-    // Desktop Arrow Keys + Spacebar
+    // Keyboard Controls
     window.addEventListener('keydown', (e) => {
       if (document.querySelector('.sheet-bg.open') || e.target.tagName === 'INPUT') return;
       const feed = document.getElementById('feed');
