@@ -13,10 +13,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
-  <!-- Continuous Full-Viewport Adaptive Blur (Zero Edges / Lines) -->
+  <!-- Smooth Full-Viewport Dual-Layer Cover Blur -->
   <div class="aurora-wrap" aria-hidden="true">
     <div class="aurora-layer active" id="ambient-a"></div>
     <div class="aurora-layer" id="ambient-b"></div>
@@ -24,6 +24,8 @@
   <div class="vignette" aria-hidden="true"></div>
 
   <div class="app">
+    <div class="offline-bar" id="offline-bar">Offline mode — reconnect for live jams</div>
+
     <!-- FULL-SCREEN TAB VIEWS (Above Persistent Dock) -->
     <div class="views-wrap">
 
@@ -60,7 +62,7 @@
             </div>
           </div>
 
-          <!-- Auto-evolving mood pills (dynamically adds & drops moods based on user vibe) -->
+          <!-- Smart diffed auto-evolving mood pills -->
           <nav class="mood-bar" id="mood-bar"></nav>
         </header>
 
@@ -198,6 +200,19 @@
         </div>
       </section>
 
+    </div>
+
+    <!-- MINI PLAYER (Shows on Crew / Roast / Drop tabs so audio is always controllable) -->
+    <div class="mini-player" id="mini-player" onclick="switchView('jams')">
+      <img class="mp-art" id="mp-mini-art" src="" alt="" referrerpolicy="no-referrer" />
+      <div class="minw0">
+        <div class="mp-title ellipsis" id="mp-mini-title">Now Playing</div>
+        <div class="mp-artist ellipsis" id="mp-mini-artist">hangmee</div>
+      </div>
+      <div class="mp-ctrl" onclick="event.stopPropagation()">
+        <button class="icon-pill sm" id="mp-mini-play" onclick="togglePlay()" title="Play/Pause"></button>
+        <button class="icon-pill sm" id="mp-mini-mute" onclick="toggleMute()" title="Mute/Unmute"></button>
+      </div>
     </div>
 
     <!-- PERSISTENT GLASS DOCK BAR -->
@@ -482,6 +497,7 @@
   </div>
 
   <audio id="audio" preload="auto"></audio>
-  <script type="module" src="app.js?v=9"></script>
+  <audio id="audio-preload" preload="auto" muted></audio>
+  <script type="module" src="app.js?v=10"></script>
 </body>
 </html>
