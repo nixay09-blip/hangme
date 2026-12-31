@@ -36,7 +36,7 @@ body { display: flex; justify-content: center; }
 .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .divider { border-top: 1px solid var(--border); margin: 16px 0 14px; }
 
-/* Lightweight Constrained Aurora (smooth on laptops & phones) */
+/* Lightweight Constrained Aurora */
 .aurora-wrap {
   position: fixed; top: 50%; left: 50%;
   width: min(100vw, 520px); height: 100dvh;
@@ -116,24 +116,29 @@ body.is-playing .hm-logo .logo-star { animation: starBeat 1.56s ease-in-out infi
 
 .top-right { display: flex; align-items: center; gap: 8px; }
 .icon-pill {
-  width: 34px; height: 34px; border-radius: 50%;
+  width: 34px; height: 34px; border-radius: 50%; padding: 0; line-height: 0;
   background: var(--glass); border: 1px solid var(--border); color: var(--muted);
   display: flex; align-items: center; justify-content: center; cursor: pointer;
   transition: background 0.16s, color 0.16s, border-color 0.16s, transform 0.14s;
+}
+.icon-pill svg { display: block; flex-shrink: 0; }
+.icon-inner {
+  width: 100%; height: 100%; line-height: 0;
+  display: flex; align-items: center; justify-content: center;
 }
 .icon-pill.active { color: #fff; border-color: var(--border-strong); background: rgba(255, 255, 255, 0.14); }
 .icon-pill:active { transform: scale(0.91); }
 
 .profile-btn {
   width: 34px; height: 34px; border-radius: 50%; overflow: hidden; padding: 0;
-  border: 1.5px solid rgba(255, 255, 255, 0.35); background: #f6f6f8;
+  border: 1.5px solid rgba(255, 255, 255, 0.35); background: #f4f4f6;
   display: flex; align-items: center; justify-content: center;
   cursor: pointer; transition: transform 0.14s;
 }
 .profile-btn:active { transform: scale(0.91); }
 .profile-btn svg, .avatar svg, .ring-inner svg { width: 100%; height: 100%; display: block; }
 
-/* Symmetric Mood Tabs */
+/* Dynamic Mood Tabs */
 .mood-bar {
   display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
   padding: 0 var(--pad) 2px; margin: 0 calc(var(--pad) * -1);
@@ -146,10 +151,11 @@ body.is-playing .hm-logo .logo-star { animation: starBeat 1.56s ease-in-out infi
   flex-shrink: 0; height: 30px; padding: 0 12px; border-radius: 999px;
   background: transparent; border: 1px solid var(--border); color: var(--muted);
   font-size: 11.5px; font-weight: 600; font-family: inherit;
-  display: inline-flex; align-items: center; justify-content: center;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   cursor: pointer; transition: background 0.16s, color 0.16s, border-color 0.16s, transform 0.14s;
 }
 .mood-pill.active { background: #fff; color: #09090b; border-color: #fff; font-weight: 700; }
+.mood-pill.fav-mood:not(.active) { border-color: rgba(255, 255, 255, 0.28); color: rgba(255, 255, 255, 0.86); }
 .mood-pill:active { transform: scale(0.94); }
 
 /* Flex Snap Feed */
@@ -201,7 +207,7 @@ body.is-playing .hm-logo .logo-star { animation: starBeat 1.56s ease-in-out infi
 .sk-line.w40 { width: 38%; }
 @keyframes skPulse { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
-/* SVG Double-Tap Heart (Zero system emoji) */
+/* SVG Double-Tap Heart */
 .big-heart {
   position: absolute; top: 46%; left: 50%; transform: translate(-50%, -50%) scale(0);
   width: 78px; height: 78px; color: var(--pink); z-index: 15; opacity: 0; pointer-events: none;
@@ -225,10 +231,15 @@ body.is-playing .hm-logo .logo-star { animation: starBeat 1.56s ease-in-out infi
 }
 .tap-flash.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
-.card-top { position: absolute; top: 14px; left: 14px; right: 14px; z-index: 6; display: flex; align-items: center; pointer-events: none; }
+/* Minimal Algo & Source Tag */
+.card-top { position: absolute; top: 14px; left: 14px; right: 14px; z-index: 6; display: flex; align-items: center; gap: 6px; pointer-events: none; }
 .tag-pill {
-  background: rgba(8, 8, 12, 0.66); border: 1px solid rgba(255, 255, 255, 0.16);
-  padding: 5px 10px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.05em; color: rgba(255, 255, 255, 0.92);
+  background: rgba(8, 8, 12, 0.68); border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 5px 10px; border-radius: 999px; font-size: 9.5px; font-weight: 700;
+  letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.9); font-family: "JetBrains Mono", monospace;
+}
+.tag-pill.algo {
+  border-color: rgba(74, 222, 128, 0.35); color: var(--green);
 }
 
 .card-meta {
@@ -285,7 +296,7 @@ body.is-playing .hm-logo .logo-star { animation: starBeat 1.56s ease-in-out infi
 .scrubber-bg { width: 100%; height: 3px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
 .card-progress { height: 100%; width: 0%; background: #fff; transition: width 0.15s linear; }
 
-/* Opt-in Match Prompt (aligned with card & dock) */
+/* Opt-in Match Prompt */
 .match-prompt {
   position: absolute; bottom: calc(var(--sab) + 74px); left: var(--pad); right: var(--pad); z-index: 35;
   background: rgba(16, 16, 22, 0.96); border: 1px solid var(--border-strong); border-radius: 16px; padding: 10px 12px;
@@ -369,6 +380,28 @@ body.is-playing .hm-logo .logo-star { animation: starBeat 1.56s ease-in-out infi
 .glass-pill.solid { padding: 0 16px; background: #fff; color: #09090b; font-weight: 800; border-color: #fff; }
 .glass-pill.danger-pill { color: var(--red); border-color: rgba(248, 113, 113, 0.3); background: rgba(248, 113, 113, 0.10); }
 
+/* Live Vibe DNA Meter */
+.vibe-dna-box {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 11px 12px; margin-bottom: 12px;
+}
+.vibe-dna-head {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted);
+  font-family: "JetBrains Mono", monospace; margin-bottom: 9px;
+}
+.link-reset {
+  background: none; border: none; color: rgba(255, 255, 255, 0.72);
+  font-size: 10.5px; font-weight: 700; font-family: inherit; cursor: pointer; text-decoration: underline;
+}
+.vibe-dna-bars { display: flex; flex-direction: column; gap: 6px; }
+.dna-row { display: grid; grid-template-columns: 68px 1fr 32px; align-items: center; gap: 8px; }
+.dna-label { font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
+.dna-track { height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.dna-fill { height: 100%; border-radius: 99px; background: #fff; transition: width 0.35s ease; }
+.dna-row.top .dna-fill { background: var(--green); }
+.dna-pct { font-size: 10px; font-weight: 700; font-family: "JetBrains Mono", monospace; color: var(--muted); text-align: right; }
+
 /* Auth & Sketch Avatar Picker */
 .auth-brand-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); }
@@ -427,14 +460,14 @@ body.is-playing .hm-logo .logo-star { animation: starBeat 1.56s ease-in-out infi
 .stranger-node { flex-shrink: 0; width: 78px; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; text-align: center; }
 .note-bubble { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 4px 6px; font-size: 9.5px; font-weight: 600; max-width: 78px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ring-avatar { width: 48px; height: 48px; border-radius: 50%; padding: 2px; background: linear-gradient(135deg, var(--green), #fff); display: flex; align-items: center; justify-content: center; }
-.ring-inner { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: #f6f6f8; }
+.ring-inner { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: #f4f4f6; }
 
 .row-card { padding: 11px 13px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .row-card.clickable { cursor: pointer; }
 .row-card.clickable:active { transform: scale(0.985); }
 
 .mini-art { width: 40px; height: 40px; border-radius: 9px; object-fit: cover; background: #1d1d24; flex-shrink: 0; }
-.avatar { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: #f6f6f8; border: 1px solid var(--border-strong); flex-shrink: 0; transition: filter 0.35s ease; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: #f4f4f6; border: 1px solid var(--border-strong); flex-shrink: 0; transition: filter 0.35s ease; }
 .avatar.sm { width: 32px; height: 32px; }
 .avatar.lg { width: 44px; height: 44px; }
 .blurred { filter: blur(6px); }
