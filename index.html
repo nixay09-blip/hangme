@@ -13,13 +13,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
-  <div class="aurora-wrap">
-    <div class="aurora-img" id="ambient-bg"></div>
+  <!-- Smooth Crossfading Full-Bleed Adaptive Blur -->
+  <div class="aurora-wrap" aria-hidden="true">
+    <div class="aurora-layer active" id="ambient-a"></div>
+    <div class="aurora-layer" id="ambient-b"></div>
   </div>
-  <div class="vignette"></div>
+  <div class="vignette" aria-hidden="true"></div>
 
   <div class="app">
     <button class="new-drop-pill" id="new-drop-pill" onclick="jumpToTopDrop()">
@@ -48,16 +50,8 @@
         </div>
       </div>
 
-      <!-- Dynamically reorders middle tabs based on user vibe & scroll pattern -->
-      <nav class="mood-bar" id="mood-bar">
-        <button class="mood-pill active" data-mood="trending" onclick="selectMood('trending', this)">For You</button>
-        <button class="mood-pill" data-mood="global" onclick="selectMood('global', this)">Global</button>
-        <button class="mood-pill" data-mood="sad" onclick="selectMood('sad', this)">2AM</button>
-        <button class="mood-pill" data-mood="bollywood" onclick="selectMood('bollywood', this)">Bollywood</button>
-        <button class="mood-pill" data-mood="punjabi" onclick="selectMood('punjabi', this)">Punjabi</button>
-        <button class="mood-pill" data-mood="indie" onclick="selectMood('indie', this)">Indie</button>
-        <button class="mood-pill" data-mood="drops" onclick="selectMood('drops', this)">Drops</button>
-      </nav>
+      <!-- 12 Dynamic Moods (populated & auto-reordered by live vibe algo) -->
+      <nav class="mood-bar" id="mood-bar"></nav>
     </header>
 
     <main class="feed" id="feed">
@@ -72,7 +66,7 @@
     <div class="match-prompt" id="match-prompt">
       <div class="mp-text" id="mp-text">!user also vibed on this</div>
       <div class="mp-actions">
-        <button class="mp-btn primary" onclick="acceptMatchPrompt()">Match</button>
+        <button class="mp-btn primary" onclick="acceptMatchPrompt()">Vibe</button>
         <button class="mp-btn icon" onclick="dismissMatchPrompt()" aria-label="Dismiss">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
@@ -87,12 +81,12 @@
           </span>
           <span>Jams</span>
         </button>
-        <button class="dock-btn" id="nav-radar" onclick="openSheet('radar-sheet', 'nav-radar')">
+        <button class="dock-btn" id="nav-crew" onclick="openSheet('crew-sheet', 'nav-crew')">
           <span class="icon-box">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            <span class="badge-dot" id="match-badge"></span>
+            <span class="badge-dot" id="crew-badge"></span>
           </span>
-          <span>Radar</span>
+          <span>Crew</span>
         </button>
         <button class="dock-btn" id="nav-roast" onclick="openSheet('roast-sheet', 'nav-roast')">
           <span class="icon-box">
@@ -174,6 +168,7 @@
           <span class="chip" onclick="pickVibe('#su-vibes', this)">#2AMSad</span>
           <span class="chip" onclick="pickVibe('#su-vibes', this)">#Punjabi</span>
           <span class="chip" onclick="pickVibe('#su-vibes', this)">#Indie</span>
+          <span class="chip" onclick="pickVibe('#su-vibes', this)">#DHH</span>
         </div>
 
         <button class="btn-primary" id="su-btn" onclick="submitSignup()">Continue</button>
@@ -187,6 +182,74 @@
         <input class="input mb12" id="li-pass" type="password" placeholder="Passcode" maxlength="32" onkeydown="if(event.key==='Enter') submitLogin()" />
         <div class="handle-status err" id="li-err"></div>
         <button class="btn-primary" id="li-btn" onclick="submitLogin()">Login</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CREW, RADAR & CHATS SHEET -->
+  <div class="sheet-bg" id="crew-sheet" onclick="bgClose(event, 'crew-sheet')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h3>Crew & Radar</h3>
+        <button class="glass-pill" onclick="closeAllSheets()">Close</button>
+      </div>
+
+      <div class="seg-tabs three" style="margin-bottom:14px;">
+        <button class="seg-btn active" id="ctab-radar" onclick="switchCrewTab('radar')">Radar</button>
+        <button class="seg-btn" id="ctab-chats" onclick="switchCrewTab('chats')">Chats</button>
+        <button class="seg-btn" id="ctab-crew" onclick="switchCrewTab('crew')">My Crew <span class="mini-pill" id="pings-count-badge" style="display:none;">0</span></button>
+      </div>
+
+      <!-- TAB 1: LIVE RADAR -->
+      <div id="cpanel-radar">
+        <div class="sec-label" style="margin-top:2px;">Vibing live now (vibe matched)</div>
+        <div class="strangers-strip" id="live-strangers"></div>
+
+        <div class="sec-label">Find anyone by !handle</div>
+        <div class="input-row mb10">
+          <input class="input mono" id="crew-search-input" placeholder="!handle search..." maxlength="18" onkeydown="if(event.key==='Enter') searchHandle()" />
+          <button class="glass-pill solid" onclick="searchHandle()">Find</button>
+        </div>
+        <div id="crew-search-res" class="stack8"></div>
+      </div>
+
+      <!-- TAB 2: BLIND CHATS & DMS -->
+      <div id="cpanel-chats" style="display:none;">
+        <div class="sec-label" style="margin-top:2px;">Your Conversations</div>
+        <div id="matches-list" class="stack10"></div>
+      </div>
+
+      <!-- TAB 3: MY CREW & PINGS (GEN-Z FRIENDS) -->
+      <div id="cpanel-crew" style="display:none;">
+        <div id="pings-section" style="display:none;">
+          <div class="sec-label" style="margin-top:2px;">Incoming Pings (wants to lock in)</div>
+          <div id="pings-list" class="stack8 mb12"></div>
+        </div>
+        <div class="sec-label" style="margin-top:2px;">Locked In · Your Crew</div>
+        <div id="crew-list" class="stack8"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MINI USER PROFILE SHEET (TAP ANY !HANDLE TO PING / CHAT) -->
+  <div class="sheet-bg center" id="user-sheet" onclick="bgClose(event, 'user-sheet')">
+    <div class="sheet modal">
+      <div class="user-card-top">
+        <div class="avatar xl" id="us-avatar"></div>
+        <div class="minw0">
+          <h3 id="us-handle" class="mono ellipsis">!user</h3>
+          <div id="us-meta" class="sub-muted ellipsis">India</div>
+          <div class="us-tag-row">
+            <span class="us-tag" id="us-vibe">INDIE VIBE</span>
+            <span class="us-tag green" id="us-compat">92% MATCH</span>
+          </div>
+        </div>
+      </div>
+      <div id="us-bio" class="us-bio"></div>
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="btn-primary" id="us-ping-btn" onclick="triggerUserPing()">+ Ping Crew</button>
+        <button class="btn-secondary" id="us-chat-btn" onclick="triggerUserChat()">Vibe Chat</button>
       </div>
     </div>
   </div>
@@ -234,7 +297,6 @@
         <button class="glass-pill" onclick="tryCloseProfile()">Close</button>
       </div>
 
-      <!-- Live Algo Vibe DNA Meter -->
       <div class="vibe-dna-box">
         <div class="vibe-dna-head">
           <span>LIVE FEED ALGO · VIBE DNA</span>
@@ -278,6 +340,7 @@
         <span class="chip" onclick="pickVibe('#ep-vibes', this); checkDirty()">#2AMSad</span>
         <span class="chip" onclick="pickVibe('#ep-vibes', this); checkDirty()">#Punjabi</span>
         <span class="chip" onclick="pickVibe('#ep-vibes', this); checkDirty()">#Indie</span>
+        <span class="chip" onclick="pickVibe('#ep-vibes', this); checkDirty()">#DHH</span>
       </div>
 
       <label class="field-label">New Passcode (optional)</label>
@@ -290,21 +353,6 @@
 
       <div class="divider"></div>
       <button class="btn-danger" onclick="logoutUser()">Logout !<span id="logout-handle"></span></button>
-    </div>
-  </div>
-
-  <!-- RADAR SHEET -->
-  <div class="sheet-bg" id="radar-sheet" onclick="bgClose(event, 'radar-sheet')">
-    <div class="sheet">
-      <div class="sheet-handle"></div>
-      <div class="sheet-head">
-        <h3>Radar</h3>
-        <button class="glass-pill" onclick="closeAllSheets()">Close</button>
-      </div>
-      <div class="sec-label">Active now (vibe matched)</div>
-      <div class="strangers-strip" id="live-strangers"></div>
-      <div class="sec-label">Blind Chats</div>
-      <div id="matches-list" class="stack10"></div>
     </div>
   </div>
 
@@ -329,7 +377,7 @@
     <div class="sheet">
       <div class="sheet-handle"></div>
       <div class="sheet-head" style="margin-bottom:6px;">
-        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0; cursor:pointer;" onclick="openActiveChatProfile()">
           <div class="avatar blurred" id="chat-avatar"></div>
           <div class="minw0">
             <h3 id="chat-name" class="mono ellipsis">!stranger</h3>
@@ -338,7 +386,7 @@
         </div>
         <div style="display:flex; gap:6px; flex-shrink:0;">
           <button class="glass-pill danger-pill" onclick="blockActiveChat()" title="Block & remove">Block</button>
-          <button class="glass-pill" onclick="openSheet('radar-sheet', 'nav-radar')">Back</button>
+          <button class="glass-pill" onclick="openSheet('crew-sheet', 'nav-crew')">Back</button>
         </div>
       </div>
       <div class="reveal-bar"><div class="reveal-fill" id="reveal-fill" style="width:0%"></div></div>
@@ -375,7 +423,7 @@
         <div class="receipt-row"><span>JAMS PLAYED</span><strong id="r-songs">1</strong></div>
         <div class="receipt-row"><span>LIKED JAMS</span><strong id="r-likes">0</strong></div>
         <div class="receipt-row"><span>REPLAYS</span><strong id="r-replays">0</strong></div>
-        <div class="receipt-row"><span>MATCHES</span><strong id="r-matches">0</strong></div>
+        <div class="receipt-row"><span>MY CREW</span><strong id="r-crew">0</strong></div>
         <div class="receipt-row"><span>VIBE DNA</span><strong id="r-topvibe">MIXED</strong></div>
         <div class="receipt-dash"></div>
         <div id="roast-text" style="font-weight:500;">Thoda scroll kar aur Like/Replay maar, roast yahin banega.</div>
@@ -403,6 +451,6 @@
   </div>
 
   <audio id="audio" preload="auto"></audio>
-  <script type="module" src="app.js?v=7"></script>
+  <script type="module" src="app.js?v=8"></script>
 </body>
 </html>
