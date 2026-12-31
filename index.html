@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#050507" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="icon" type="image/svg+xml" href="/logo.svg?v=3" />
-  <link rel="apple-touch-icon" href="/logo.svg?v=3" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4" />
+  <link rel="apple-touch-icon" href="/logo.svg?v=4" />
   <link rel="manifest" href="/manifest.json" />
   <title>hangmee</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
   <div class="aurora-wrap">
@@ -42,20 +42,21 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
           </button>
           <button class="icon-pill" id="mute-btn" onclick="toggleMute()" title="Toggle sound">
-            <span id="mute-icon"></span>
+            <span class="icon-inner" id="mute-icon"></span>
           </button>
           <button class="profile-btn" id="top-profile-btn" onclick="openProfileSheet()" title="Profile" style="display:none;"></button>
         </div>
       </div>
 
+      <!-- Dynamically reorders middle tabs based on user vibe & scroll pattern -->
       <nav class="mood-bar" id="mood-bar">
-        <button class="mood-pill active" onclick="selectMood('trending', this)">For You</button>
-        <button class="mood-pill" onclick="selectMood('global', this)">Global</button>
-        <button class="mood-pill" onclick="selectMood('sad', this)">2AM</button>
-        <button class="mood-pill" onclick="selectMood('bollywood', this)">Bollywood</button>
-        <button class="mood-pill" onclick="selectMood('punjabi', this)">Punjabi</button>
-        <button class="mood-pill" onclick="selectMood('indie', this)">Indie</button>
-        <button class="mood-pill" onclick="selectMood('drops', this)">Drops</button>
+        <button class="mood-pill active" data-mood="trending" onclick="selectMood('trending', this)">For You</button>
+        <button class="mood-pill" data-mood="global" onclick="selectMood('global', this)">Global</button>
+        <button class="mood-pill" data-mood="sad" onclick="selectMood('sad', this)">2AM</button>
+        <button class="mood-pill" data-mood="bollywood" onclick="selectMood('bollywood', this)">Bollywood</button>
+        <button class="mood-pill" data-mood="punjabi" onclick="selectMood('punjabi', this)">Punjabi</button>
+        <button class="mood-pill" data-mood="indie" onclick="selectMood('indie', this)">Indie</button>
+        <button class="mood-pill" data-mood="drops" onclick="selectMood('drops', this)">Drops</button>
       </nav>
     </header>
 
@@ -109,7 +110,7 @@
     </div>
   </div>
 
-  <!-- Desktop Smooth Step Navigation -->
+  <!-- Desktop Smooth Stepper -->
   <div class="desk-nav" aria-label="Scroll jams">
     <button class="desk-btn" onclick="stepFeed(-1)" title="Previous jam">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
@@ -144,8 +145,8 @@
         <div class="avatar-picker-row">
           <div class="avatar lg" id="su-avatar-preview"></div>
           <div class="minw0">
-            <div class="av-label">Your avatar</div>
-            <div class="sub-muted">Unique sketch per user</div>
+            <div class="av-label">Unique avatar</div>
+            <div class="sub-muted">2L+ unique sketch combos</div>
           </div>
           <button class="glass-pill" type="button" onclick="shuffleSignupAvatar()">Shuffle</button>
         </div>
@@ -231,6 +232,15 @@
           </div>
         </div>
         <button class="glass-pill" onclick="tryCloseProfile()">Close</button>
+      </div>
+
+      <!-- Live Algo Vibe DNA Meter -->
+      <div class="vibe-dna-box">
+        <div class="vibe-dna-head">
+          <span>LIVE FEED ALGO · VIBE DNA</span>
+          <button class="link-reset" type="button" onclick="resetVibeAlgo()">Reset</button>
+        </div>
+        <div class="vibe-dna-bars" id="vibe-dna-profile"></div>
       </div>
 
       <div class="btn-row mb12" style="margin-top:0;">
@@ -366,7 +376,7 @@
         <div class="receipt-row"><span>LIKED JAMS</span><strong id="r-likes">0</strong></div>
         <div class="receipt-row"><span>REPLAYS</span><strong id="r-replays">0</strong></div>
         <div class="receipt-row"><span>MATCHES</span><strong id="r-matches">0</strong></div>
-        <div class="receipt-row"><span>TOP VIBE</span><strong id="r-topvibe">MIXED</strong></div>
+        <div class="receipt-row"><span>VIBE DNA</span><strong id="r-topvibe">MIXED</strong></div>
         <div class="receipt-dash"></div>
         <div id="roast-text" style="font-weight:500;">Thoda scroll kar aur Like/Replay maar, roast yahin banega.</div>
         <div class="receipt-dash"></div>
@@ -393,6 +403,6 @@
   </div>
 
   <audio id="audio" preload="auto"></audio>
-  <script type="module" src="app.js?v=6"></script>
+  <script type="module" src="app.js?v=7"></script>
 </body>
 </html>
