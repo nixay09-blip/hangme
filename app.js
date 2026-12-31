@@ -26,8 +26,8 @@ const CACHE_TTL_MS = 1000 * 60 * 60 * 6;
 const PRESENCE_TTL_MS = 1000 * 60 * 5;
 const VALID_VIBES = ['#LateNight', '#2AMSad', '#Punjabi', '#Indie'];
 const VIBE_CATS = ['sad', 'bollywood', 'punjabi', 'indie', 'global'];
+const VIBE_LABELS = { sad: '2AM Sad', bollywood: 'Bollywood', punjabi: 'Punjabi', indie: 'Indie', global: 'Global' };
 
-// Core helpers (declared first)
 const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
 const cleanHandle = (raw) => String(raw || '').trim().replace(/^[!@]+/, '').toLowerCase().replace(/[^a-z0-9_.]/g, '');
@@ -68,7 +68,34 @@ function normalizeGender(g) {
   return 'male';
 }
 
-// Verified Reels & Spotify Viral Pools (tagged by vibe category)
+// Verified Reels & Spotify Viral Opening Hits (guaranteed viral first impressions)
+const SPOTIFY_REELS_TOP = [
+  ["Sahiba", "Aditya Rikhari", "indie"],
+  ["Jo Tum Mere Ho", "Anuv Jain", "indie"],
+  ["Finding Her", "Kushagra", "sad"],
+  ["Jhol", "Maanu", "indie"],
+  ["Raanjhan", "Parampara Tandon", "bollywood"],
+  ["Die With A Smile", "Lady Gaga", "global"],
+  ["APT.", "ROSÉ", "global"],
+  ["Tauba Tauba", "Karan Aujla", "punjabi"],
+  ["Ishq", "Faheem Abdullah", "sad"],
+  ["Paro", "Aditya Rikhari", "indie"],
+  ["Blue", "yung kai", "global"],
+  ["Wavy", "Karan Aujla", "punjabi"],
+  ["Maand", "Bayaan", "indie"],
+  ["Timeless", "The Weeknd", "global"],
+  ["Haseen", "Talwiinder", "punjabi"],
+  ["Aaj Ki Raat", "Sachin-Jigar", "bollywood"],
+  ["Birds of a Feather", "Billie Eilish", "global"],
+  ["Winning Speech", "Karan Aujla", "punjabi"],
+  ["Husn", "Anuv Jain", "sad"],
+  ["Sailor Song", "Gigi Perez", "global"],
+  ["Ordinary", "Alex Warren", "global"],
+  ["Sajni", "Arijit Singh", "bollywood"],
+  ["Luther", "Kendrick Lamar", "global"],
+  ["Qatal", "Guru Randhawa", "punjabi"]
+];
+
 const VIRAL_POOLS = {
   indie: [
     ["Sahiba", "Aditya Rikhari"], ["Jo Tum Mere Ho", "Anuv Jain"], ["Finding Her", "Kushagra"],
@@ -113,7 +140,36 @@ const VIRAL_POOLS = {
   ]
 };
 
-// ================= B&W HAND-DRAWN SKETCH AVATAR ENGINE =================
+// Endless artist radio roster (feeds infinite discovery forever after curated hits)
+const RADIO_ARTISTS = {
+  indie: [
+    "Aditya Rikhari", "Anuv Jain", "Prateek Kuhad", "Mitraz", "Bayaan", "Maanu",
+    "The Local Train", "Kaavish", "Hasan Raheem", "Zaeden", "Osho Jain", "Ritviz",
+    "When Chai Met Toast", "Taba Chake", "Bharat Chauhan", "Vayu", "Abdul Hannan", "AUR"
+  ],
+  bollywood: [
+    "Arijit Singh", "Pritam", "Sachin-Jigar", "Vishal Mishra", "A.R. Rahman", "Mohit Chauhan",
+    "Shreya Ghoshal", "Atif Aslam", "KK", "Jubin Nautiyal", "Amit Trivedi", "Vishal-Shekhar",
+    "Sachet-Parampara", "Armaan Malik", "Darshan Raval", "Mithoon", "Sunidhi Chauhan", "Sonu Nigam"
+  ],
+  punjabi: [
+    "Karan Aujla", "Diljit Dosanjh", "AP Dhillon", "Shubh", "Talwiinder", "Seedhe Maut",
+    "Guru Randhawa", "Sidhu Moose Wala", "KR$NA", "DIVINE", "Hanumankind", "The PropheC",
+    "Arjan Dhillon", "Prem Dhillon", "Harrdy Sandhu", "Amrinder Gill", "King", "Raftaar"
+  ],
+  sad: [
+    "Anuv Jain", "Faheem Abdullah", "Arijit Singh", "Joji", "Cigarettes After Sex", "Vishal Mishra",
+    "KK", "Prateek Kuhad", "Bayaan", "Maanu", "Atif Aslam", "Billie Eilish",
+    "The Neighbourhood", "Lana Del Rey", "Frank Ocean", "Mithoon", "Jubin Nautiyal", "yung kai"
+  ],
+  global: [
+    "The Weeknd", "Billie Eilish", "Sabrina Carpenter", "Kendrick Lamar", "Bruno Mars", "SZA",
+    "Arctic Monkeys", "Frank Ocean", "Chase Atlantic", "Tame Impala", "Tate McRae", "Chappell Roan",
+    "Travis Scott", "Drake", "Post Malone", "Dua Lipa", "Hozier", "Lana Del Rey", "Djo", "Gracie Abrams"
+  ]
+};
+
+// ================= 200,000+ UNIQUE HAND-DRAWN BUST PORTRAIT AVATARS =================
 function hashSeed(str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) {
@@ -123,141 +179,198 @@ function hashSeed(str) {
   return h >>> 0;
 }
 
+function mulberry32(a) {
+  return function () {
+    let t = (a += 0x6D2B79F5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const PAPER_BG = ['#f7f7f9', '#f5f2eb', '#eef3f7', '#f5eff4', '#eef5f0', '#f6f1e9', '#f0f0f8', '#f8f0ee'];
+
 function avatarSvg(handle, seed = 0, gender = 'male') {
   const clean = cleanHandle(handle) || 'hangmee';
   const g = normalizeGender(gender);
-  const h1 = hashSeed(`${clean}#${seed || 0}`);
-  const h2 = hashSeed(`${clean}#${seed || 0}:feat`);
-  const ink = '#0a0a0d';
-  const paper = '#f7f7f9';
+  const rand = mulberry32(hashSeed(`hm_av_v7::${clean}::${seed || 0}::${g}`));
+  const pick = (n) => Math.floor(rand() * n);
 
-  const hairIdx = h1 % 5;
-  const eyeIdx = h2 % 4;
-  const mouthIdx = (h2 >> 3) % 4;
-  const glassesIdx = (h1 >> 6) % 4; // 0: rect, 1: round, 2/3: none
-  const blushOn = ((h2 >> 6) % 3) !== 0;
+  const ink = '#0b0b0f';
+  const paper = PAPER_BG[pick(PAPER_BG.length)];
+  const hairIdx = pick(6);
+  const eyeIdx = pick(8);
+  const browIdx = pick(4);
+  const mouthIdx = pick(8);
+  const glassesIdx = pick(6);
+  const outfitIdx = pick(6);
+  const cheekIdx = pick(4); // 0: ticks, 1: dots/freckles, 2: mole, 3: clean
+  const accIdx = pick(4);   // earrings / hair clip / none
+  const headTilt = (pick(7) - 3) * 1.1;
 
-  // Back hair for long/wavy female or other styles
+  // Back hair layer
   let backHair = '';
   if (g === 'female') {
-    if (hairIdx === 0) {
-      backHair = `<path d="M18 46 C14 66 18 86 24 94 L76 94 C82 86 86 66 82 46 Z" fill="${ink}"/>`;
-    } else if (hairIdx === 1) {
-      backHair = `<path d="M20 44 C15 62 20 78 28 84 L72 84 C80 78 85 62 80 44 Z" fill="${ink}"/>`;
-    } else if (hairIdx === 2) {
-      backHair = `<circle cx="50" cy="20" r="14" fill="${ink}"/><path d="M22 46 C18 64 22 76 28 80 L72 80 C78 76 82 64 78 46 Z" fill="${ink}"/>`;
-    } else {
-      backHair = `<path d="M16 42 C10 66 16 88 26 94 L74 94 C84 88 90 66 84 42 Z" fill="${ink}"/>`;
-    }
-  } else if (g === 'other' && hairIdx % 2 === 0) {
-    backHair = `<path d="M19 48 C17 65 21 78 27 84 L73 84 C79 78 83 65 81 48 Z" fill="${ink}"/>`;
+    if (hairIdx === 0) backHair = `<path d="M23 44 C18 66 20 84 26 92 L74 92 C80 84 82 66 77 44 Z" fill="${ink}"/>`;
+    else if (hairIdx === 1) backHair = `<path d="M25 44 C21 60 23 73 30 78 L70 78 C77 73 79 60 75 44 Z" fill="${ink}"/>`;
+    else if (hairIdx === 2) backHair = `<circle cx="50" cy="18" r="11" fill="${ink}"/><path d="M26 42 C24 58 27 70 33 74 L67 74 C73 70 76 58 74 42 Z" fill="${ink}"/>`;
+    else if (hairIdx === 3) backHair = `<circle cx="24" cy="46" r="10" fill="${ink}"/><circle cx="76" cy="46" r="10" fill="${ink}"/>`;
+    else if (hairIdx === 4) backHair = `<path d="M21 42 C14 64 17 86 24 94 L76 94 C83 86 86 64 79 42 Z" fill="${ink}"/>`;
+    else backHair = `<path d="M24 44 C19 64 23 80 30 86 L70 86 C77 80 81 64 76 44 Z" fill="${ink}"/>`;
+  } else if (g === 'other' && hairIdx < 3) {
+    backHair = `<path d="M24 46 C21 63 24 76 30 82 L70 82 C76 76 79 63 76 46 Z" fill="${ink}"/>`;
   }
 
-  // Ears + Face contour
-  const ears = `<path d="M25 52 C19 52 19 65 26 67" fill="${paper}" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>
-                <path d="M75 52 C81 52 81 65 74 67" fill="${paper}" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>`;
-  const face = `<path d="M25 45 C25 72 34 86 50 87 C66 86 75 72 75 45 C75 28 65 21 50 21 C35 21 25 28 25 45 Z" fill="${paper}" stroke="${ink}" stroke-width="3.2" stroke-linejoin="round"/>`;
+  // Shoulders & Outfit (proper portrait bust framing)
+  let outfit = '';
+  if (outfitIdx === 0) {
+    // Hoodie
+    outfit = `<path d="M18 102 C20 82 32 76 50 76 C68 76 80 82 82 102 Z" fill="${ink}"/>
+              <path d="M39 77 Q50 86 61 77" fill="none" stroke="${paper}" stroke-width="2.4" stroke-linecap="round"/>
+              <line x1="44" y1="84" x2="44" y2="95" stroke="${paper}" stroke-width="2" stroke-linecap="round"/>
+              <line x1="56" y1="84" x2="56" y2="95" stroke="${paper}" stroke-width="2" stroke-linecap="round"/>`;
+  } else if (outfitIdx === 1) {
+    // Clean crewneck outline
+    outfit = `<path d="M18 102 C20 82 32 76 50 76 C68 76 80 82 82 102 Z" fill="${paper}" stroke="${ink}" stroke-width="3"/>
+              <path d="M39 77 Q50 85 61 77" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`;
+  } else if (outfitIdx === 2) {
+    // Striped tee
+    outfit = `<path d="M18 102 C20 82 32 76 50 76 C68 76 80 82 82 102 Z" fill="${paper}" stroke="${ink}" stroke-width="3"/>
+              <line x1="25" y1="88" x2="75" y2="88" stroke="${ink}" stroke-width="2.4"/>
+              <line x1="21" y1="95" x2="79" y2="95" stroke="${ink}" stroke-width="2.4"/>`;
+  } else if (outfitIdx === 3) {
+    // Jacket + tee
+    outfit = `<path d="M18 102 C20 82 32 76 50 76 C68 76 80 82 82 102 Z" fill="${ink}"/>
+              <path d="M41 76 L50 98 L59 76 Z" fill="${paper}"/>`;
+  } else if (outfitIdx === 4) {
+    // Turtleneck
+    outfit = `<path d="M18 102 C20 82 32 76 50 76 C68 76 80 82 82 102 Z" fill="${ink}"/>
+              <rect x="42" y="70" width="16" height="10" rx="3" fill="${ink}"/>`;
+  } else {
+    // Collared shirt
+    outfit = `<path d="M18 102 C20 82 32 76 50 76 C68 76 80 82 82 102 Z" fill="${paper}" stroke="${ink}" stroke-width="3"/>
+              <path d="M41 76 L47 85 L50 79 L53 85 L59 76" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round"/>`;
+  }
 
-  // Front hair / bangs (hand-drawn curly/fluffy/swept silhouettes)
+  // Neck + Ears + Head
+  const neck = `<path d="M43 68 L43 79 Q50 83 57 79 L57 68 Z" fill="${paper}" stroke="${ink}" stroke-width="2.8" stroke-linejoin="round"/>`;
+  const ears = `<path d="M30 46 C25 46 25 57 31 58" fill="${paper}" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>
+                <path d="M70 46 C75 46 75 57 69 58" fill="${paper}" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>`;
+  const earrings = (accIdx === 0 && g !== 'male') || accIdx === 1
+    ? `<circle cx="28.5" cy="59.5" r="2.1" fill="${ink}"/><circle cx="71.5" cy="59.5" r="2.1" fill="${ink}"/>`
+    : '';
+  const head = `<path d="M30 42 C30 62 38 73 50 74 C62 73 70 62 70 42 C70 28 62 22 50 22 C38 22 30 28 30 42 Z" fill="${paper}" stroke="${ink}" stroke-width="2.8" stroke-linejoin="round"/>`;
+
+  // Front Hair (distinct hand-drawn silhouettes)
   let frontHair = '';
   if (g === 'female') {
-    if (hairIdx === 0) {
-      frontHair = `<path d="M21 50 C17 30 28 14 50 14 C72 14 83 30 79 50 C75 38 69 32 62 34 C57 28 48 35 42 30 C35 36 27 36 21 50 Z" fill="${ink}"/>`;
-    } else if (hairIdx === 1) {
-      frontHair = `<path d="M22 48 C19 26 32 13 50 13 C68 13 81 26 78 48 C73 36 66 36 59 38 C53 33 47 33 41 38 C34 36 27 36 22 48 Z" fill="${ink}"/>`;
-    } else if (hairIdx === 2) {
-      frontHair = `<path d="M23 47 C22 25 34 15 50 15 C66 15 78 25 77 47 C71 34 62 29 50 31 C38 29 29 34 23 47 Z" fill="${ink}"/>`;
-    } else if (hairIdx === 3) {
-      frontHair = `<path d="M20 50 C18 28 30 13 50 13 C70 13 82 28 80 50 C74 37 64 31 54 36 C49 27 42 34 36 39 C29 35 24 41 20 50 Z" fill="${ink}"/>`;
-    } else {
-      frontHair = `<path d="M21 49 C16 33 23 18 38 15 C45 11 58 11 65 16 C78 19 84 34 79 49 C74 37 65 34 57 37 C52 31 44 33 38 38 C31 35 25 40 21 49 Z" fill="${ink}"/>`;
-    }
+    if (hairIdx === 0) frontHair = `<path d="M27 46 C25 27 35 16 50 16 C65 16 75 27 73 46 C69 36 62 31 54 34 C49 27 42 33 37 37 C32 34 29 39 27 46 Z" fill="${ink}"/>`;
+    else if (hairIdx === 1) frontHair = `<path d="M27 44 C26 25 36 16 50 16 C64 16 74 25 73 44 C68 35 61 34 55 36 L50 29 L45 36 C39 34 32 35 27 44 Z" fill="${ink}"/>`;
+    else if (hairIdx === 2) frontHair = `<path d="M28 43 C28 24 37 16 50 16 C63 16 72 24 72 43 C67 32 59 29 50 30 C41 29 33 32 28 43 Z" fill="${ink}"/>`;
+    else if (hairIdx === 3) frontHair = `<path d="M27 45 C25 26 35 15 50 15 C65 15 75 26 73 45 C68 36 62 35 56 36 C52 30 47 30 43 36 C37 35 32 36 27 45 Z" fill="${ink}"/>`;
+    else if (hairIdx === 4) frontHair = `<path d="M26 46 C23 30 31 15 50 15 C69 15 77 30 74 46 C68 34 58 28 46 31 C38 35 32 38 26 46 Z" fill="${ink}"/>`;
+    else frontHair = `<path d="M27 45 C24 31 30 18 42 16 C48 13 57 13 62 17 C72 20 76 32 73 45 C68 35 60 32 52 35 C47 29 41 31 36 36 C31 34 29 39 27 45 Z" fill="${ink}"/>`;
   } else {
-    if (hairIdx === 0) {
-      // Fluffy curly cloud (matches reference!)
-      frontHair = `<path d="M22 52 C14 44 15 30 24 24 C25 14 39 9 50 12 C62 8 76 14 77 25 C86 31 86 45 78 52 C74 41 67 35 60 39 C55 31 47 31 42 39 C35 34 27 40 22 52 Z" fill="${ink}"/>`;
-    } else if (hairIdx === 1) {
-      // Messy side sweep
-      frontHair = `<path d="M22 50 C17 34 24 16 44 13 C62 10 78 20 79 38 C81 44 79 49 76 52 C72 39 64 33 52 34 C44 38 35 42 29 41 C26 44 24 47 22 50 Z" fill="${ink}"/>`;
-    } else if (hairIdx === 2) {
-      // Center curtain bangs
-      frontHair = `<path d="M22 51 C18 32 28 14 50 14 C72 14 82 32 78 51 C73 39 65 31 53 33 L50 42 L47 33 C35 31 27 39 22 51 Z" fill="${ink}"/>`;
-    } else if (hairIdx === 3) {
-      // Clean textured crop
-      frontHair = `<path d="M23 48 C21 28 32 14 50 14 C68 14 79 28 77 48 C72 37 64 34 57 36 C52 32 46 32 41 36 C34 34 28 37 23 48 Z" fill="${ink}"/>`;
-    } else {
-      // Spiky / wolf-cut top
-      frontHair = `<path d="M22 50 C16 39 18 25 29 19 C34 11 47 10 55 14 C66 10 77 18 78 28 C84 35 82 46 77 51 C72 39 65 34 58 38 C53 32 46 33 41 38 C34 34 27 39 22 50 Z" fill="${ink}"/>`;
-    }
+    if (hairIdx === 0) frontHair = `<path d="M27 46 C21 39 22 27 30 22 C32 14 43 11 50 14 C59 10 70 15 71 23 C78 28 78 40 73 46 C69 36 63 32 57 35 C53 28 46 28 42 35 C36 31 31 36 27 46 Z" fill="${ink}"/>`;
+    else if (hairIdx === 1) frontHair = `<path d="M27 45 C24 31 30 17 46 15 C61 13 73 21 74 36 C75 41 74 44 72 46 C68 36 61 31 51 32 C44 35 37 38 32 37 C29 40 28 43 27 45 Z" fill="${ink}"/>`;
+    else if (hairIdx === 2) frontHair = `<path d="M27 45 C25 28 34 15 50 15 C66 15 75 28 73 45 C68 35 62 29 52 31 L50 38 L48 31 C38 29 32 35 27 45 Z" fill="${ink}"/>`;
+    else if (hairIdx === 3) frontHair = `<path d="M28 43 C27 26 36 16 50 16 C64 16 73 26 72 43 C68 34 61 32 55 34 C51 30 47 30 43 34 C37 32 32 34 28 43 Z" fill="${ink}"/>`;
+    else if (hairIdx === 4) frontHair = `<path d="M27 44 C22 35 25 23 34 19 C38 12 49 12 56 16 C65 13 73 20 74 28 C78 34 76 42 72 45 C68 36 62 32 56 35 C51 30 46 31 41 35 C36 32 31 36 27 44 Z" fill="${ink}"/>`;
+    else frontHair = `<path d="M28 42 C27 28 35 17 50 17 C65 17 73 28 72 42 C68 33 60 28 50 28 C40 28 32 33 28 42 Z" fill="${ink}"/>`;
   }
 
-  // Eyebrows
-  const brows = `<path d="M32 45 Q38 42 44 45" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>
-                 <path d="M56 45 Q62 42 68 45" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>`;
+  // Brows
+  let brows = '';
+  if (browIdx === 0) brows = `<path d="M36 42 Q41 39.5 46 42" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/><path d="M54 42 Q59 39.5 64 42" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
+  else if (browIdx === 1) brows = `<line x1="36" y1="41" x2="45" y2="41.5" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/><line x1="55" y1="41.5" x2="64" y2="41" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`;
+  else if (browIdx === 2) brows = `<path d="M36 42 Q41 38 45 41" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/><path d="M55 41 Q59 40 64 42" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
+  else brows = `<path d="M36 41 Q41 43 45 41.5" fill="none" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/><path d="M55 41.5 Q59 43 64 41" fill="none" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/>`;
 
-  // Eyes
+  // Eyes (8 distinct styles)
   let eyes = '';
   if (eyeIdx === 0) {
-    eyes = `<path d="M33 54 Q39 49 45 54" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>
-            <circle cx="39" cy="56" r="3.4" fill="${ink}"/>
-            <path d="M55 54 Q61 49 67 54" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>
-            <circle cx="61" cy="56" r="3.4" fill="${ink}"/>`;
+    eyes = `<path d="M36 49 Q41 45 46 49" fill="none" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/><circle cx="41" cy="50.5" r="2.7" fill="${ink}"/>
+            <path d="M54 49 Q59 45 64 49" fill="none" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/><circle cx="59" cy="50.5" r="2.7" fill="${ink}"/>`;
   } else if (eyeIdx === 1) {
-    eyes = `<circle cx="39" cy="55" r="3.4" fill="${ink}"/><circle cx="61" cy="55" r="3.4" fill="${ink}"/>`;
+    eyes = `<circle cx="41" cy="49.5" r="2.8" fill="${ink}"/><circle cx="59" cy="49.5" r="2.8" fill="${ink}"/>`;
   } else if (eyeIdx === 2) {
-    eyes = `<path d="M34 55 Q39 50 44 55" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>
-            <path d="M56 55 Q61 50 66 55" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>`;
+    eyes = `<path d="M37 50 Q41 46 45 50" fill="none" stroke="${ink}" stroke-width="2.5" stroke-linecap="round"/><path d="M55 50 Q59 46 63 50" fill="none" stroke="${ink}" stroke-width="2.5" stroke-linecap="round"/>`;
+  } else if (eyeIdx === 3) {
+    eyes = `<line x1="37" y1="48" x2="45" y2="48" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/><circle cx="41" cy="50.5" r="2.2" fill="${ink}"/>
+            <line x1="55" y1="48" x2="63" y2="48" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/><circle cx="59" cy="50.5" r="2.2" fill="${ink}"/>`;
+  } else if (eyeIdx === 4) {
+    eyes = `<circle cx="41" cy="49.5" r="2.8" fill="${ink}"/><path d="M55 50 Q59 46.5 63 50" fill="none" stroke="${ink}" stroke-width="2.5" stroke-linecap="round"/>`;
+  } else if (eyeIdx === 5) {
+    eyes = `<ellipse cx="41" cy="49.5" rx="2.4" ry="3.2" fill="${ink}"/><circle cx="40.2" cy="48.4" r="0.9" fill="${paper}"/>
+            <ellipse cx="59" cy="49.5" rx="2.4" ry="3.2" fill="${ink}"/><circle cx="58.2" cy="48.4" r="0.9" fill="${paper}"/>`;
+  } else if (eyeIdx === 6) {
+    eyes = `<path d="M36 48 Q41 52 46 48" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/><path d="M54 48 Q59 52 64 48" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
   } else {
-    eyes = `<line x1="34" y1="53" x2="44" y2="53" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>
-            <circle cx="39" cy="56" r="2.8" fill="${ink}"/>
-            <line x1="56" y1="53" x2="66" y2="53" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>
-            <circle cx="61" cy="56" r="2.8" fill="${ink}"/>`;
+    eyes = `<rect x="38.5" y="47" width="5" height="5" rx="2.2" fill="${ink}"/><rect x="56.5" y="47" width="5" height="5" rx="2.2" fill="${ink}"/>`;
   }
 
-  // Glasses (rect like reference, round, or none)
+  // Eyewear (6 styles: rect, round, shades, thick, half, none)
   let glasses = '';
   if (glassesIdx === 0) {
-    glasses = `<rect x="29" y="48" width="18" height="14" rx="4" fill="none" stroke="${ink}" stroke-width="2.7"/>
-               <rect x="53" y="48" width="18" height="14" rx="4" fill="none" stroke="${ink}" stroke-width="2.7"/>
-               <line x1="47" y1="54" x2="53" y2="54" stroke="${ink}" stroke-width="2.7"/>`;
+    glasses = `<rect x="33.5" y="44.5" width="14.5" height="10.5" rx="3.2" fill="none" stroke="${ink}" stroke-width="2.2"/>
+               <rect x="52" y="44.5" width="14.5" height="10.5" rx="3.2" fill="none" stroke="${ink}" stroke-width="2.2"/>
+               <line x1="48" y1="49" x2="52" y2="49" stroke="${ink}" stroke-width="2.2"/>`;
   } else if (glassesIdx === 1) {
-    glasses = `<circle cx="38" cy="55" r="8.2" fill="none" stroke="${ink}" stroke-width="2.6"/>
-               <circle cx="62" cy="55" r="8.2" fill="none" stroke="${ink}" stroke-width="2.6"/>
-               <line x1="46.2" y1="55" x2="53.8" y2="55" stroke="${ink}" stroke-width="2.6"/>`;
+    glasses = `<circle cx="40.8" cy="49.5" r="6.8" fill="none" stroke="${ink}" stroke-width="2.2"/>
+               <circle cx="59.2" cy="49.5" r="6.8" fill="none" stroke="${ink}" stroke-width="2.2"/>
+               <line x1="47.6" y1="49.5" x2="52.4" y2="49.5" stroke="${ink}" stroke-width="2.2"/>`;
+  } else if (glassesIdx === 2) {
+    glasses = `<rect x="33" y="45" width="15" height="9.5" rx="3" fill="${ink}"/>
+               <rect x="52" y="45" width="15" height="9.5" rx="3" fill="${ink}"/>
+               <line x1="48" y1="48.5" x2="52" y2="48.5" stroke="${ink}" stroke-width="2.4"/>`;
   }
 
-  // Minimal vertical nose + signature blush ticks
-  const nose = `<path d="M50 56 L49.5 64" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`;
-  const blush = blushOn
-    ? `<line x1="31" y1="65" x2="33" y2="68" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
-       <line x1="35" y1="65" x2="37" y2="68" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
-       <line x1="63" y1="65" x2="65" y2="68" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
-       <line x1="67" y1="65" x2="69" y2="68" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>`
-    : '';
+  // Nose + Cheek detail
+  const nose = `<path d="M50 50.5 L49.5 56.5" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>`;
+  let cheek = '';
+  if (cheekIdx === 0) {
+    cheek = `<line x1="34" y1="57" x2="35.5" y2="59.5" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>
+             <line x1="37.5" y1="57" x2="39" y2="59.5" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>
+             <line x1="61" y1="57" x2="62.5" y2="59.5" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>
+             <line x1="64.5" y1="57" x2="66" y2="59.5" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>`;
+  } else if (cheekIdx === 1) {
+    cheek = `<circle cx="35" cy="58" r="1.1" fill="${ink}"/><circle cx="38" cy="59.5" r="1.1" fill="${ink}"/>
+             <circle cx="62" cy="59.5" r="1.1" fill="${ink}"/><circle cx="65" cy="58" r="1.1" fill="${ink}"/>`;
+  } else if (cheekIdx === 2) {
+    cheek = `<circle cx="61.5" cy="60.5" r="1.3" fill="${ink}"/>`;
+  }
 
-  // Mouth
+  // Mouth (8 styles)
   let mouth = '';
-  if (mouthIdx === 0) {
-    mouth = `<path d="M45 73 Q50 74.5 55 73" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>`;
-  } else if (mouthIdx === 1) {
-    mouth = `<path d="M43 72 Q50 78 57 72" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>`;
-  } else if (mouthIdx === 2) {
-    mouth = `<path d="M44 74 Q51 75 56 71" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>`;
-  } else {
-    mouth = `<circle cx="50" cy="73.5" r="2.3" fill="${ink}"/>`;
-  }
+  if (mouthIdx === 0) mouth = `<path d="M46 63 Q50 64.5 54 63" fill="none" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/>`;
+  else if (mouthIdx === 1) mouth = `<path d="M44 62 Q50 67.5 56 62" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
+  else if (mouthIdx === 2) mouth = `<path d="M45 64 Q51 64.5 55 61.5" fill="none" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/>`;
+  else if (mouthIdx === 3) mouth = `<line x1="46" y1="63.5" x2="54" y2="63.5" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/>`;
+  else if (mouthIdx === 4) mouth = `<circle cx="50" cy="63.5" r="2.1" fill="${ink}"/>`;
+  else if (mouthIdx === 5) mouth = `<path d="M45 62.5 Q50 67 55 62.5 Z" fill="${ink}"/>`;
+  else if (mouthIdx === 6) mouth = `<path d="M45 63 Q47.5 65 50 63 Q52.5 65 55 63" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>`;
+  else mouth = `<path d="M46 64.5 Q50 62 54 64.5" fill="none" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/>`;
 
   return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <rect width="100" height="100" fill="${paper}"/>
-    ${backHair}${ears}${face}${brows}${eyes}${nose}${blush}${mouth}${glasses}${frontHair}
+    ${outfit}${neck}
+    <g transform="rotate(${headTilt.toFixed(1)} 50 55)">
+      ${backHair}${ears}${earrings}${head}${brows}${eyes}${nose}${cheek}${mouth}${glasses}${frontHair}
+    </g>
   </svg>`;
 }
 
 // ================= STATE =================
 let me = safeJson('hangmee_v2_me', null);
 let currentMood = 'trending';
-let vibeScores = safeJson('hangmee_vibe_scores', { sad: 2, bollywood: 2, punjabi: 2, indie: 2, global: 2 });
+let vibeScores = safeJson('hangmee_vibe_scores', { sad: 3, bollywood: 3, punjabi: 3, indie: 3, global: 3 });
+let likedArtists = safeJson('hangmee_liked_artists', []);
+let viralDeck = [];
+let viralCursor = 0;
 let poolCursors = { sad: 0, bollywood: 0, punjabi: 0, indie: 0, global: 0 };
+let radioCursors = { sad: 0, bollywood: 0, punjabi: 0, indie: 0, global: 0 };
+let chartCountries = ['in', 'us', 'gb', 'ae', 'au', 'ca'];
+let chartCountryIdx = 0;
 let shuffledPools = {};
 let loadSeq = 0;
 let playToken = 0;
@@ -271,7 +384,7 @@ let blockedUsers = new Set(safeJson('hangmee_blocked', []));
 let lastReadMap = safeJson('hangmee_lastread', {});
 let autoNext = localStorage.getItem('hangmee_autonext') === '1';
 let streakCount = 1;
-let signupAvatarSeed = Math.floor(Math.random() * 999);
+let signupAvatarSeed = Math.floor(Math.random() * 99999);
 let editAvatarSeed = 0;
 let profileBaseline = null;
 let tracks = [];
@@ -298,9 +411,9 @@ let observer = null;
 let handleCheckTimer = null;
 const audio = document.getElementById('audio');
 
-// Inline SVGs (zero emojis anywhere)
-const mutedSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
-const soundSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+// Inline SVGs (zero emojis)
+const mutedSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>`;
+const soundSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
 const heartSvg = `<svg class="heart-svg" width="17" height="17" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
 const bigHeartSvg = `<svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
 const commentSvg = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`;
@@ -312,6 +425,10 @@ const pauseSvg = `<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><r
 
 function primaryArtist(artist) {
   return String(artist || '').toLowerCase().split(/[,&]|feat\.?|ft\.?| x /i)[0].replace(/[^a-z0-9]/g, '');
+}
+
+function cleanArtistName(artist) {
+  return String(artist || '').split(/[,&]|feat\.?|ft\.?/i)[0].trim();
 }
 
 function songKey(title, artist) {
@@ -376,36 +493,105 @@ async function hashPass(pass, handle) {
   return 'fb_' + (h >>> 0).toString(16);
 }
 
-// ================= VIBE ANALYZER & COMPATIBILITY ALGO =================
+// ================= VISIBLE ADAPTIVE VIBE ALGO + DYNAMIC MOOD BAR =================
 function seedVibeScoresFromProfile(vibeTag) {
-  const base = { sad: 2, bollywood: 2, punjabi: 2, indie: 2, global: 2 };
+  const base = { sad: 3, bollywood: 3, punjabi: 3, indie: 3, global: 3 };
   const v = normalizeVibe(vibeTag);
-  if (v === '#2AMSad') { base.sad += 5; base.indie += 2; }
-  else if (v === '#Punjabi') { base.punjabi += 5; base.bollywood += 2; }
-  else if (v === '#Indie') { base.indie += 5; base.sad += 2; }
-  else { base.global += 3; base.indie += 3; base.sad += 2; }
+  if (v === '#2AMSad') { base.sad += 6; base.indie += 2; }
+  else if (v === '#Punjabi') { base.punjabi += 6; base.bollywood += 2; }
+  else if (v === '#Indie') { base.indie += 6; base.sad += 2; }
+  else { base.global += 4; base.indie += 3; base.sad += 2; }
   return base;
 }
 
-function recordVibeSignal(cat, delta) {
-  if (!VIBE_CATS.includes(cat)) return;
-  vibeScores[cat] = Math.max(0, Math.min(80, (vibeScores[cat] || 2) + delta));
-  localStorage.setItem('hangmee_vibe_scores', JSON.stringify(vibeScores));
-  if (me) {
-    updateDoc(doc(db, 'users', me.handle), { vibeScores, topVibe: getTopVibeCat() }).catch(() => {});
-  }
+function getRankedVibes() {
+  return [...VIBE_CATS].sort((a, b) => (vibeScores[b] || 0) - (vibeScores[a] || 0));
 }
 
 function getTopVibeCat() {
-  let best = 'indie', max = -1;
-  for (const c of VIBE_CATS) {
-    if ((vibeScores[c] || 0) > max) { max = vibeScores[c] || 0; best = c; }
-  }
-  return best;
+  return getRankedVibes()[0] || 'indie';
 }
 
 function getWeightedVibeOrder() {
-  return [...VIBE_CATS].sort((a, b) => ((vibeScores[b] || 0) + Math.random() * 2) - ((vibeScores[a] || 0) + Math.random() * 2));
+  return [...VIBE_CATS].sort((a, b) => ((vibeScores[b] || 0) + Math.random() * 2.5) - ((vibeScores[a] || 0) + Math.random() * 2.5));
+}
+
+function reorderMoodBar() {
+  const bar = document.getElementById('mood-bar');
+  if (!bar) return;
+  const forYou = bar.querySelector('[data-mood="trending"]');
+  const drops = bar.querySelector('[data-mood="drops"]');
+  const ranked = getRankedVibes();
+  const topCat = ranked[0];
+
+  for (const cat of ranked) {
+    const btn = bar.querySelector(`[data-mood="${cat}"]`);
+    if (btn && drops) {
+      btn.classList.toggle('fav-mood', cat === topCat);
+      bar.insertBefore(btn, drops);
+    }
+  }
+  if (forYou && bar.firstElementChild !== forYou) bar.prepend(forYou);
+}
+
+function renderVibeDna() {
+  const el = document.getElementById('vibe-dna-profile');
+  if (!el) return;
+  const ranked = getRankedVibes();
+  const total = Math.max(1, ranked.reduce((sum, c) => sum + Math.max(1, vibeScores[c] || 0), 0));
+  el.innerHTML = ranked.map((cat, idx) => {
+    const pct = Math.round((Math.max(1, vibeScores[cat] || 0) / total) * 100);
+    return `
+      <div class="dna-row ${idx === 0 ? 'top' : ''}">
+        <span class="dna-label">${esc(VIBE_LABELS[cat])}</span>
+        <div class="dna-track"><div class="dna-fill" style="width:${pct}%"></div></div>
+        <span class="dna-pct">${pct}%</span>
+      </div>
+    `;
+  }).join('');
+}
+
+window.resetVibeAlgo = () => {
+  vibeScores = { sad: 3, bollywood: 3, punjabi: 3, indie: 3, global: 3 };
+  likedArtists = [];
+  localStorage.setItem('hangmee_vibe_scores', JSON.stringify(vibeScores));
+  localStorage.setItem('hangmee_liked_artists', '[]');
+  if (me) updateDoc(doc(db, 'users', me.handle), { vibeScores, topVibe: getTopVibeCat() }).catch(() => {});
+  reorderMoodBar();
+  renderVibeDna();
+  updateRoast();
+  showToast('Vibe algo reset');
+};
+
+function rememberLikedArtist(artist) {
+  const clean = cleanArtistName(artist);
+  if (!clean || clean.length < 2) return;
+  likedArtists = [clean, ...likedArtists.filter(a => a.toLowerCase() !== clean.toLowerCase())].slice(0, 12);
+  localStorage.setItem('hangmee_liked_artists', JSON.stringify(likedArtists));
+}
+
+function recordVibeSignal(cat, delta, artist = '') {
+  if (!VIBE_CATS.includes(cat)) return;
+  const prevTop = getTopVibeCat();
+  vibeScores[cat] = Math.max(1, Math.min(90, (vibeScores[cat] || 3) + delta));
+  localStorage.setItem('hangmee_vibe_scores', JSON.stringify(vibeScores));
+  if (delta >= 4 && artist) rememberLikedArtist(artist);
+
+  const newTop = getTopVibeCat();
+  reorderMoodBar();
+  renderVibeDna();
+
+  // Visually inform user when algo adapts to their new dominant vibe
+  if (newTop !== prevTop && delta > 0) {
+    showToast(`Feed tuned to ${VIBE_LABELS[newTop]} vibe`);
+  }
+  // If user is on For You and strongly liked/replayed, prefetch a fresh adapted batch
+  if (currentMood === 'trending' && delta >= 5 && !isLoadingMore) {
+    loadMoreTracks(cat);
+  }
+  if (me) {
+    updateDoc(doc(db, 'users', me.handle), { vibeScores, topVibe: newTop }).catch(() => {});
+  }
 }
 
 function computeCandidatePriority(other) {
@@ -413,14 +599,9 @@ function computeCandidatePriority(other) {
   const myG = normalizeGender(me?.gender);
   const theirG = normalizeGender(other.gender);
 
-  // Opposite-gender matching boost
-  if ((myG === 'male' && theirG === 'female') || (myG === 'female' && theirG === 'male')) {
-    score += 55;
-  } else if (myG === 'other' || theirG === 'other') {
-    score += 28;
-  }
+  if ((myG === 'male' && theirG === 'female') || (myG === 'female' && theirG === 'male')) score += 55;
+  else if (myG === 'other' || theirG === 'other') score += 28;
 
-  // Vibe compatibility boost
   if (other.topVibe && other.topVibe === getTopVibeCat()) score += 24;
   if (other.vibe && normalizeVibe(other.vibe) === normalizeVibe(me?.vibe)) score += 14;
   if (other.city && me?.city && other.city.toLowerCase() === me.city.toLowerCase()) score += 8;
@@ -460,7 +641,8 @@ audio.addEventListener('volumechange', () => {
   document.body.classList.toggle('is-playing', !audio.paused && !audio.muted);
 });
 audio.addEventListener('ended', () => {
-  if (tracks[currentIdx]?.vibeCat) recordVibeSignal(tracks[currentIdx].vibeCat, 3);
+  const cur = tracks[currentIdx];
+  if (cur?.vibeCat) recordVibeSignal(cur.vibeCat, 4, cur.artist);
   if (autoNext && tracks.length > currentIdx + 1) {
     stepFeed(1);
   } else {
@@ -482,7 +664,6 @@ feedEl.addEventListener('scroll', () => {
   if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
 }, { passive: true });
 
-// Smooth 1-step-per-flick desktop wheel navigation
 if (!isMobile) {
   feedEl.addEventListener('wheel', (e) => {
     if (document.querySelector('.sheet-bg.open')) return;
@@ -491,7 +672,7 @@ if (!isMobile) {
     if (wheelLock) return;
     wheelLock = true;
     stepFeed(e.deltaY > 0 ? 1 : -1);
-    setTimeout(() => { wheelLock = false; }, 380);
+    setTimeout(() => { wheelLock = false; }, 360);
   }, { passive: false });
 }
 
@@ -556,7 +737,7 @@ function refreshSignupAvatar() {
 refreshSignupAvatar();
 
 window.shuffleSignupAvatar = () => {
-  signupAvatarSeed = (signupAvatarSeed + 1 + Math.floor(Math.random() * 97)) % 10000;
+  signupAvatarSeed = (signupAvatarSeed + 1 + Math.floor(Math.random() * 997)) % 100000;
   refreshSignupAvatar();
 };
 
@@ -613,6 +794,7 @@ window.submitSignup = async () => {
     if ((await getDoc(ref)).exists()) return showToast(`!${handle} already taken`);
     const passHash = await hashPass(pass, handle);
     const initScores = seedVibeScoresFromProfile(vibe);
+    vibeScores = initScores;
     const userDoc = {
       v: 2, id: handle, handle, name, city, insta, gender, vibe, bio: '',
       avatarSeed: signupAvatarSeed, vibeScores: initScores, topVibe: getTopVibeCat(),
@@ -673,6 +855,7 @@ function enterAppSession(userObj, unlockSound = false) {
   }
 
   renderTopProfileAvatar();
+  reorderMoodBar();
   document.getElementById('auth-modal').classList.remove('open');
   if (unlockSound) { isMuted = false; audio.muted = false; updateTopToggles(); }
   startSession();
@@ -692,6 +875,7 @@ function enterAppSession(userObj, unlockSound = false) {
     }
     localStorage.setItem('hangmee_v2_me', JSON.stringify(me));
     renderTopProfileAvatar();
+    reorderMoodBar();
     updateRoast();
   }).catch(() => {});
 }
@@ -713,6 +897,7 @@ window.openProfileSheet = () => {
   if (!me) return;
   closeAllSheets(false);
   populateProfileForm();
+  renderVibeDna();
   const modal = document.getElementById('profile-sheet');
   modal.classList.add('open');
   const inner = modal.querySelector('.sheet');
@@ -725,7 +910,7 @@ function populateProfileForm() {
   editAvatarSeed = Number(me.avatarSeed || 0);
   document.getElementById('ep-avatar-preview').innerHTML = avatarSvg(me.handle, editAvatarSeed, normGender);
   document.getElementById('prof-handle-title').textContent = `!${me.handle}`;
-  document.getElementById('prof-stats-sub').textContent = `Day ${streakCount} streak · ${normVibe}`;
+  document.getElementById('prof-stats-sub').textContent = `Day ${streakCount} streak · ${VIBE_LABELS[getTopVibeCat()]}`;
   document.getElementById('logout-handle').textContent = me.handle;
   document.getElementById('ep-name').value = me.name || '';
   document.getElementById('ep-bio').value = me.bio || '';
@@ -740,7 +925,7 @@ function populateProfileForm() {
 
 window.shuffleEditAvatar = () => {
   if (!me) return;
-  editAvatarSeed = (editAvatarSeed + 1 + Math.floor(Math.random() * 97)) % 10000;
+  editAvatarSeed = (editAvatarSeed + 1 + Math.floor(Math.random() * 997)) % 100000;
   document.getElementById('ep-avatar-preview').innerHTML = avatarSvg(me.handle, editAvatarSeed, getPickedGender('#ep-gender'));
   checkDirty();
 };
@@ -827,33 +1012,27 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', clearPresence);
 
-// ================= VIRAL REELS + VIBE-ADAPTIVE FEED ENGINE =================
-function resetPools() {
-  for (const cat of VIBE_CATS) {
-    const recentSet = new Set(recentHistory);
-    const pool = VIRAL_POOLS[cat] || [];
-    const fresh = pool.filter(([t, a]) => !recentSet.has(songKey(t, a)));
-    const old = pool.filter(([t, a]) => recentSet.has(songKey(t, a)));
-    shuffledPools[cat] = [...shuffle(fresh), ...shuffle(old)];
-    poolCursors[cat] = 0;
-  }
-}
+// ================= TRUE INFINITE VIRAL + RADIO DISCOVERY ENGINE =================
+function resetDecks() {
+  const recentSet = new Set(recentHistory);
+  const freshViral = SPOTIFY_REELS_TOP.filter(([t, a]) => !recentSet.has(songKey(t, a)));
+  const oldViral = SPOTIFY_REELS_TOP.filter(([t, a]) => recentSet.has(songKey(t, a)));
+  viralDeck = [...shuffle(freshViral), ...shuffle(oldViral)];
+  viralCursor = 0;
 
-function takeFromPool(cat, count) {
-  if (!shuffledPools[cat]?.length) resetPools();
-  const out = [];
-  for (let i = 0; i < count; i++) {
-    if (poolCursors[cat] >= shuffledPools[cat].length) {
-      shuffledPools[cat] = shuffle(VIRAL_POOLS[cat]);
-      poolCursors[cat] = 0;
-    }
-    out.push({ pair: shuffledPools[cat][poolCursors[cat]++], cat });
+  for (const cat of VIBE_CATS) {
+    const pool = VIRAL_POOLS[cat] || [];
+    const f = pool.filter(([t, a]) => !recentSet.has(songKey(t, a)));
+    const o = pool.filter(([t, a]) => recentSet.has(songKey(t, a)));
+    shuffledPools[cat] = [...shuffle(f), ...shuffle(o)];
+    poolCursors[cat] = 0;
+    radioCursors[cat] = Math.floor(Math.random() * (RADIO_ARTISTS[cat]?.length || 1));
   }
-  return out;
 }
 
 async function startSession() {
-  resetPools();
+  resetDecks();
+  reorderMoodBar();
   updateRoast();
   setupObserver();
   await loadInitialFeed();
@@ -877,7 +1056,7 @@ function setupObserver() {
   }, { root: feed, threshold: 0.62 });
 }
 
-function mapTrackObj(t, source = 'viral', vibeCat = 'indie', tag = '') {
+function mapTrackObj(t, source = 'viral', vibeCat = 'indie', tag = '', isAlgo = false) {
   const rawArt = t.artworkUrl100 || '';
   const age = daysSince(t.releaseDate);
   return {
@@ -885,12 +1064,11 @@ function mapTrackObj(t, source = 'viral', vibeCat = 'indie', tag = '') {
     art: rawArt.replace('100x100bb', '600x600bb').replace('100x100', '600x600'),
     artSmall: rawArt, preview: t.previewUrl, trackViewUrl: t.trackViewUrl || '',
     releaseDate: t.releaseDate || '', ageDays: age, droppedBy: source, vibeCat,
-    tag: tag || (age <= 180 ? 'NEW' : ''), likesCount: 0, replaysCount: 0
+    tag: tag || (age <= 180 ? 'NEW' : ''), isAlgo, likesCount: 0, replaysCount: 0
   };
 }
 
-// Fetches exact original song (blocks regional/devotional/karaoke/covers)
-async function fetchExactViralSong([title, artist], vibeCat) {
+async function fetchExactViralSong([title, artist], vibeCat, tag = 'VIRAL REEL', isAlgo = false) {
   const country = vibeCat === 'global' ? 'US' : 'IN';
   const d = await fetchJson(`https://itunes.apple.com/search?term=${encodeURIComponent(`${title} ${artist}`)}&country=${country}&media=music&entity=song&limit=6`);
   const list = (d?.results || []).filter(r => r.previewUrl && isCleanTrack(r.trackName, r.artistName, r.primaryGenreName));
@@ -901,10 +1079,37 @@ async function fetchExactViralSong([title, artist], vibeCat) {
     r.trackName.toLowerCase().replace(/[^a-z0-9]/g, '').includes(tLow.slice(0, 6)) &&
     r.artistName.toLowerCase().replace(/[^a-z0-9]/g, '').includes(aLow)
   ) || list.find(r => r.trackName.toLowerCase().replace(/[^a-z0-9]/g, '').includes(tLow.slice(0, 6))) || list[0];
-  return mapTrackObj(best, vibeCat === 'global' ? 'global' : 'viral', vibeCat);
+  return mapTrackObj(best, vibeCat === 'global' ? 'global' : 'viral', vibeCat, tag, isAlgo);
 }
 
-// Live Charts strictly filtered to remove Tamil/Telugu/Malayalam/Kannada/Devotional tracks
+// Endless Artist-Radio Discovery (pulls deep catalog tracks for infinite scrolling!)
+async function fetchArtistRadioBatch(vibeCat, artistCount = 3, isAlgo = false) {
+  const country = vibeCat === 'global' ? 'US' : 'IN';
+  const roster = RADIO_ARTISTS[vibeCat] || RADIO_ARTISTS.indie;
+  const chosen = [];
+
+  // Mix in user's liked artists on For You
+  if (isAlgo && likedArtists.length && Math.random() < 0.6) {
+    chosen.push(likedArtists[Math.floor(Math.random() * likedArtists.length)]);
+  }
+  while (chosen.length < artistCount) {
+    const idx = radioCursors[vibeCat] % roster.length;
+    radioCursors[vibeCat]++;
+    const a = roster[idx];
+    if (!chosen.includes(a)) chosen.push(a);
+  }
+
+  const tag = isAlgo ? `FOR YOUR ${VIBE_LABELS[vibeCat].toUpperCase()} VIBE` : VIBE_LABELS[vibeCat].toUpperCase();
+  const res = await Promise.all(
+    chosen.map(async artist => {
+      const d = await fetchJson(`https://itunes.apple.com/search?term=${encodeURIComponent(artist)}&country=${country}&media=music&entity=song&limit=15`);
+      const items = (d?.results || []).filter(r => r.previewUrl && isCleanTrack(r.trackName, r.artistName, r.primaryGenreName));
+      return shuffle(items).slice(0, 4).map(r => mapTrackObj(r, 'radio', vibeCat, tag, isAlgo));
+    })
+  );
+  return diversifyTracks(shuffle(res.flat()), 2);
+}
+
 async function fetchCleanLiveCharts(country = 'in', count = 50, vibeCat = 'bollywood') {
   const data = await fetchJson(`https://itunes.apple.com/${country}/rss/topsongs/limit=${count}/json`);
   const entries = data?.feed?.entry || [];
@@ -926,45 +1131,57 @@ async function fetchCleanLiveCharts(country = 'in', count = 50, vibeCat = 'bolly
     if (!id || !preview) continue;
 
     const age = daysSince(rel);
-    const inferredCat = /hip-hop|rap|punjabi/i.test(genre) ? 'punjabi' : (/pop|r&b|alternative/i.test(genre) && country !== 'in' ? 'global' : vibeCat);
+    const inferredCat = /hip-hop|rap|punjabi/i.test(genre) ? 'punjabi' : (country !== 'in' ? 'global' : vibeCat);
     out.push({
       id: String(id), title, artist,
       art: rawImg.replace(/\d+x\d+bb/, '600x600bb'),
       artSmall: rawImg, preview, trackViewUrl: pageLink?.attributes?.href || '',
       releaseDate: rel, ageDays: age, droppedBy: 'charts', vibeCat: inferredCat,
-      tag: age <= 180 ? 'NEW' : '', likesCount: 0, replaysCount: 0
+      tag: age <= 180 ? 'NEW CHART' : 'TOP CHART', isAlgo: false, likesCount: 0, replaysCount: 0
     });
   }
   return out;
 }
 
-async function fetchVibeAdaptiveBatch(moodRef, size = 6) {
-  let picks = [];
+// Curated Viral Batch (for opening cards)
+async function fetchOpeningViralBatch(moodRef, count = 6) {
   if (moodRef === 'trending') {
-    // 65% user's top vibes + 35% viral discovery across other vibes
-    const ranked = getWeightedVibeOrder();
-    picks = [
-      ...takeFromPool(ranked[0], 2),
-      ...takeFromPool(ranked[1], 2),
-      ...takeFromPool(ranked[2], 1),
-      ...takeFromPool(ranked[3], 1)
-    ];
-  } else {
-    picks = takeFromPool(moodRef, size);
+    const topVibe = getTopVibeCat();
+    const picks = [];
+    // 4 guaranteed Spotify/Reels viral tracks + 2 tailored specifically to user's top vibe
+    for (let i = 0; i < 4 && viralCursor < viralDeck.length; i++) {
+      const [t, a, cat] = viralDeck[viralCursor++];
+      picks.push(fetchExactViralSong([t, a], cat, 'VIRAL REEL', false));
+    }
+    const vibePool = shuffledPools[topVibe] || VIRAL_POOLS[topVibe];
+    for (let i = 0; i < 2; i++) {
+      if (poolCursors[topVibe] >= vibePool.length) poolCursors[topVibe] = 0;
+      const pair = vibePool[poolCursors[topVibe]++];
+      picks.push(fetchExactViralSong(pair, topVibe, `FOR YOUR ${VIBE_LABELS[topVibe].toUpperCase()} VIBE`, true));
+    }
+    const res = await Promise.all(picks);
+    return diversifyTracks(res.filter(Boolean), 2);
   }
-  const res = await Promise.all(picks.map(p => fetchExactViralSong(p.pair, p.cat)));
+
+  const pool = shuffledPools[moodRef] || VIRAL_POOLS[moodRef] || [];
+  const picks = [];
+  for (let i = 0; i < count && pool.length; i++) {
+    if (poolCursors[moodRef] >= pool.length) poolCursors[moodRef] = 0;
+    picks.push(fetchExactViralSong(pool[poolCursors[moodRef]++], moodRef, 'VIRAL REEL', false));
+  }
+  const res = await Promise.all(picks);
   return diversifyTracks(res.filter(Boolean), 2);
 }
 
 function readCache(mood) {
-  const raw = safeJson(`hangmee_v6_cache_${mood}`, null);
+  const raw = safeJson(`hangmee_v7_cache_${mood}`, null);
   if (!raw || (Date.now() - raw.ts) > CACHE_TTL_MS) return [];
   return raw.items || [];
 }
 function writeCache(mood, items) {
   try {
     if (!items.length) return;
-    localStorage.setItem(`hangmee_v6_cache_${mood}`, JSON.stringify({ ts: Date.now(), items: items.slice(0, 20) }));
+    localStorage.setItem(`hangmee_v7_cache_${mood}`, JSON.stringify({ ts: Date.now(), items: items.slice(0, 16) }));
   } catch (e) {}
 }
 
@@ -1007,7 +1224,7 @@ async function loadInitialFeed() {
     if (mySeq !== loadSeq) return;
     if (d?.results?.[0]?.previewUrl) {
       feed.innerHTML = '';
-      appendTracks([mapTrackObj(d.results[0], 'shared', 'indie', 'SHARED')]);
+      appendTracks([mapTrackObj(d.results[0], 'shared', 'indie', 'SHARED', false)]);
       resetFeedScrollTop();
       activateSlide(0);
       hasContent = true;
@@ -1022,7 +1239,7 @@ async function loadInitialFeed() {
       const drops = snap.docs.map(d => {
         const x = d.data();
         const art = (x.art || '').replace('500x500', '600x600');
-        return { ...x, art, docId: d.id, tag: 'DROP', vibeCat: x.vibeCat || 'bollywood' };
+        return { ...x, art, docId: d.id, tag: 'DROP', isAlgo: false, vibeCat: x.vibeCat || 'bollywood' };
       }).filter(x => x.preview && x.id);
       feed.innerHTML = '';
       if (!drops.length) {
@@ -1038,31 +1255,20 @@ async function loadInitialFeed() {
     return;
   }
 
-  // Verified Viral Reels + Clean Live Charts
-  let liveList = [];
-  if (moodAtStart === 'trending') {
-    const [viral, charts] = await Promise.all([
-      fetchVibeAdaptiveBatch('trending', 6),
-      fetchCleanLiveCharts('in', 35, 'bollywood')
-    ]);
-    // Verified Reels/Spotify hits first, then filtered live charts
-    const freshCharts = charts.filter(c => c.ageDays <= 365);
-    liveList = diversifyTracks([...viral, ...shuffle(freshCharts).slice(0, 8)], 2);
-  } else if (moodAtStart === 'global') {
-    const [viral, usCharts] = await Promise.all([
-      fetchVibeAdaptiveBatch('global', 6),
-      fetchCleanLiveCharts('us', 35, 'global')
-    ]);
-    liveList = diversifyTracks([...viral, ...shuffle(usCharts).slice(0, 8)], 2);
-  } else {
-    liveList = await fetchVibeAdaptiveBatch(moodAtStart, 6);
-  }
+  // Opening load: Guaranteed Reels/Spotify viral hits + live radio/charts
+  const topCat = moodAtStart === 'trending' ? getTopVibeCat() : moodAtStart;
+  const [openingViral, radioBatch] = await Promise.all([
+    fetchOpeningViralBatch(moodAtStart, 6),
+    fetchArtistRadioBatch(topCat, 3, moodAtStart === 'trending')
+  ]);
+
+  const combined = diversifyTracks([...openingViral, ...radioBatch], 2);
 
   if (mySeq !== loadSeq) return;
-  if (liveList.length) {
-    writeCache(moodAtStart, liveList);
+  if (combined.length) {
+    writeCache(moodAtStart, combined);
     if (!hasContent) feed.innerHTML = '';
-    appendTracks(liveList);
+    appendTracks(combined);
     if (currentIdx === -1 && tracks.length) {
       resetFeedScrollTop();
       activateSlide(0);
@@ -1072,17 +1278,49 @@ async function loadInitialFeed() {
   }
 }
 
-async function loadMoreTracks() {
+// Truly Endless Infinite Loader (curated -> vibe-weighted artist radio -> multi-country charts)
+async function loadMoreTracks(boostCat = null) {
   if (isLoadingMore || currentMood === 'drops') return;
   isLoadingMore = true;
   const mySeq = loadSeq;
   const moodAtStart = currentMood;
   try {
-    const batch = await fetchVibeAdaptiveBatch(moodAtStart, 6);
+    let batch = [];
+    if (moodAtStart === 'trending') {
+      const targetCat = boostCat || getWeightedVibeOrder()[0];
+      const secondCat = getWeightedVibeOrder()[1];
+      const jobs = [
+        fetchArtistRadioBatch(targetCat, 3, true),
+        fetchArtistRadioBatch(secondCat, 2, true)
+      ];
+      // Also sprinkle remaining curated viral hits or multi-country live charts
+      if (viralCursor < viralDeck.length) {
+        const [t, a, c] = viralDeck[viralCursor++];
+        jobs.push(fetchExactViralSong([t, a], c, 'VIRAL REEL', false).then(x => (x ? [x] : [])));
+      } else {
+        const cc = chartCountries[chartCountryIdx++ % chartCountries.length];
+        jobs.push(fetchCleanLiveCharts(cc, 25, targetCat).then(arr => shuffle(arr).slice(0, 4)));
+      }
+      const res = await Promise.all(jobs);
+      batch = diversifyTracks(res.flat(), 2);
+    } else {
+      const jobs = [fetchArtistRadioBatch(moodAtStart, 3, false)];
+      if (moodAtStart === 'global') {
+        const cc = ['us', 'gb', 'au', 'ca'][chartCountryIdx++ % 4];
+        jobs.push(fetchCleanLiveCharts(cc, 25, 'global').then(arr => shuffle(arr).slice(0, 4)));
+      } else if (poolCursors[moodAtStart] < (shuffledPools[moodAtStart]?.length || 0)) {
+        jobs.push(fetchOpeningViralBatch(moodAtStart, 3));
+      }
+      const res = await Promise.all(jobs);
+      batch = diversifyTracks(res.flat(), 2);
+    }
+
     if (mySeq !== loadSeq) return;
-    const added = appendTracks(batch);
-    if (added === 0 && tracks.length - currentIdx <= 2) {
-      seenSongKeys.clear(); seenTrackIds.clear();
+    let added = appendTracks(batch);
+    if (added === 0) {
+      // If user has scrolled through 100+ unique tracks, reset dedupe so feed stays truly infinite
+      seenSongKeys.clear();
+      seenTrackIds.clear();
       appendTracks(batch);
     }
   } finally { isLoadingMore = false; }
@@ -1108,7 +1346,7 @@ function appendTracks(newItems) {
     const isLiked = likes.has(t.id);
     const likeCnt = Math.max(t.likesCount || 0, isLiked ? 1 : 0);
     const repCnt = Math.max(t.replaysCount || 0, replays[t.id] || 0);
-    const isRealDrop = t.droppedBy && !['viral', 'global', 'charts', 'shared', 'hangmee'].includes(t.droppedBy);
+    const isRealDrop = t.droppedBy && !['viral', 'global', 'charts', 'shared', 'hangmee', 'radio'].includes(t.droppedBy);
     const monogram = (t.title || 'H').slice(0, 1).toUpperCase();
     const coverUrl = (t.art || t.artSmall || '').replace('500x500', '600x600');
 
@@ -1122,7 +1360,7 @@ function appendTracks(newItems) {
         <div class="big-heart" id="bheart-${idx}">${bigHeartSvg}</div>
         <div class="tap-flash" id="flash-${idx}"></div>
 
-        ${t.tag ? `<div class="card-top"><span class="tag-pill">${esc(t.tag)}</span></div>` : ''}
+        ${t.tag ? `<div class="card-top"><span class="tag-pill ${t.isAlgo ? 'algo' : ''}">${esc(t.tag)}</span></div>` : ''}
 
         <div class="card-meta">
           <div class="meta-text">
@@ -1175,6 +1413,7 @@ function appendTracks(newItems) {
 window.selectMood = async (mood, btn) => {
   if (mood === currentMood) { resetFeedScrollTop(); return; }
   if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
+  if (VIBE_CATS.includes(mood)) recordVibeSignal(mood, 3);
   document.querySelectorAll('.mood-pill').forEach(p => p.classList.remove('active'));
   btn.classList.add('active');
   btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
@@ -1184,12 +1423,11 @@ window.selectMood = async (mood, btn) => {
 };
 
 function activateSlide(idx) {
-  // Analyze previous jam engagement for Vibe Algo
   if (currentIdx >= 0 && tracks[currentIdx] && slideStartTime > 0) {
     const secs = (Date.now() - slideStartTime) / 1000;
-    const prevCat = tracks[currentIdx].vibeCat;
-    if (secs < 2.5) recordVibeSignal(prevCat, -1);
-    else if (secs >= 10) recordVibeSignal(prevCat, 2);
+    const prev = tracks[currentIdx];
+    if (secs < 2.5) recordVibeSignal(prev.vibeCat, -2);
+    else if (secs >= 8) recordVibeSignal(prev.vibeCat, 3, prev.artist);
   }
 
   const t = tracks[idx];
@@ -1223,7 +1461,7 @@ function activateSlide(idx) {
 
   hydrateTrackMeta(t, idx, loadSeq);
   updatePresence(t);
-  if (idx >= tracks.length - 3) loadMoreTracks();
+  if (idx >= tracks.length - 4) loadMoreTracks();
 }
 
 async function hydrateTrackMeta(t, idx, seqAtCall) {
@@ -1264,7 +1502,7 @@ window.openFullSong = (e, idx) => {
   const t = tracks[idx];
   if (!t) return;
   activeFullSong = t;
-  if (t.vibeCat) recordVibeSignal(t.vibeCat, 6);
+  if (t.vibeCat) recordVibeSignal(t.vibeCat, 7, t.artist);
 
   audio.pause();
   document.querySelector(`.slide[data-idx="${currentIdx}"]`)?.classList.remove('playing');
@@ -1368,7 +1606,6 @@ function listenFirestore() {
     }));
   } catch (e) {}
 
-  // Sort active strangers by opposite-gender + vibe compatibility first!
   try {
     unsubs.push(onSnapshot(query(collection(db, 'presence'), limit(35)), (snap) => {
       const cutoff = Date.now() - PRESENCE_TTL_MS;
@@ -1385,7 +1622,7 @@ function listenFirestore() {
 
 window.jumpToTopDrop = () => {
   document.getElementById('new-drop-pill').classList.remove('show');
-  const dropPill = [...document.querySelectorAll('.mood-pill')].find(b => b.textContent.trim() === 'Drops');
+  const dropPill = document.querySelector('[data-mood="drops"]');
   if (dropPill) selectMood('drops', dropPill);
 };
 
@@ -1448,7 +1685,7 @@ window.seekAudio = (e) => {
   audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration;
 };
 
-// ================= LIKE, REPLAY & GENDER/VIBE MATCH PROMPT =================
+// ================= LIKE, REPLAY & MATCH PROMPT =================
 function syncUserStatsToCloud() {
   if (!me) return;
   localStorage.setItem(`hangmee_likes_${me.handle}`, JSON.stringify([...likes]));
@@ -1472,7 +1709,7 @@ window.likeTrack = async (e, idx, forceLike = false) => {
   } else {
     likes.add(t.id); btn?.classList.add('liked');
     if (cntEl) cntEl.textContent = cur + 1;
-    if (t.vibeCat) recordVibeSignal(t.vibeCat, 5);
+    if (t.vibeCat) recordVibeSignal(t.vibeCat, 6, t.artist);
     setDoc(doc(db, 'jams_stats', t.id), { likes: increment(1) }, { merge: true }).catch(() => {});
     await recordVibeAndPrompt(t, 'like');
   }
@@ -1491,7 +1728,7 @@ window.replayTrack = async (e, idx) => {
 
   replays[t.id] = (replays[t.id] || 0) + 1;
   if (cntEl) cntEl.textContent = cur + 1;
-  if (t.vibeCat) recordVibeSignal(t.vibeCat, 4);
+  if (t.vibeCat) recordVibeSignal(t.vibeCat, 5, t.artist);
   audio.currentTime = 0;
   if (!isMuted) audio.play().catch(() => {});
 
@@ -1628,7 +1865,7 @@ window.postComment = async () => {
   const text = inp.value.trim();
   if (!text || !activeCommentTrack?.track || !me) return;
   inp.value = '';
-  if (activeCommentTrack.track.vibeCat) recordVibeSignal(activeCommentTrack.track.vibeCat, 3);
+  if (activeCommentTrack.track.vibeCat) recordVibeSignal(activeCommentTrack.track.vibeCat, 4, activeCommentTrack.track.artist);
   try {
     await addDoc(collection(db, 'tracks_notes', activeCommentTrack.track.id, 'notes'), {
       v: 2, userId: me.handle, handle: me.handle, userName: me.name,
@@ -1780,7 +2017,7 @@ window.searchSong = async () => {
   box.innerHTML = '<div class="sub-muted" style="padding:8px 0;">Searching...</div>';
   const data = await fetchJson(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=IN&media=music&entity=song&limit=6`);
   if (!data) { box.innerHTML = '<div class="sub-muted">Search error — retry kar.</div>'; return; }
-  lastSearchResults = (data.results || []).filter(t => t.previewUrl && !JUNK_WORDS.test(t.trackName)).map(t => mapTrackObj(t, me?.handle || 'anon', 'bollywood', 'DROP'));
+  lastSearchResults = (data.results || []).filter(t => t.previewUrl && !JUNK_WORDS.test(t.trackName)).map(t => mapTrackObj(t, me?.handle || 'anon', 'bollywood', 'DROP', false));
   box.innerHTML = lastSearchResults.length
     ? lastSearchResults.map((t, idx) => `
         <div class="row-card clickable" onclick="dropTrack(${idx})">
@@ -1806,7 +2043,7 @@ window.dropTrack = async (idx) => {
       ...t, droppedBy: me.handle, droppedCity: me.city, createdAt: serverTimestamp()
     });
     showToast(`Dropped "${t.title}"`);
-    const dropPill = [...document.querySelectorAll('.mood-pill')].find(b => b.textContent.trim() === 'Drops');
+    const dropPill = document.querySelector('[data-mood="drops"]');
     if (dropPill) selectMood('drops', dropPill);
   } catch (e) { showToast('Drop save nahi hua'); }
 };
@@ -1830,20 +2067,25 @@ function updateRoast() {
   const rep = Object.values(replays).reduce((a, b) => a + b, 0);
   const l = likes.size;
   const played = Math.max(1, playedTrackIds.size);
-  const topVibe = getTopVibeCat().toUpperCase();
+  const ranked = getRankedVibes();
+  const total = Math.max(1, ranked.reduce((s, c) => s + Math.max(1, vibeScores[c] || 0), 0));
+  const topCat = ranked[0];
+  const topPct = Math.round((Math.max(1, vibeScores[topCat] || 0) / total) * 100);
+  const topLabel = `${VIBE_LABELS[topCat].toUpperCase()} (${topPct}%)`;
+
   document.getElementById('r-streak-tag').textContent = `DAY ${streakCount}`;
   document.getElementById('roast-user').textContent = `!${(me?.handle || 'GUEST').toUpperCase()} · ${(me?.city || 'INDIA').toUpperCase()} · ${normalizeVibe(me?.vibe).toUpperCase()}`;
   document.getElementById('r-songs').textContent = played;
   document.getElementById('r-likes').textContent = l;
   document.getElementById('r-replays').textContent = rep;
   document.getElementById('r-matches').textContent = matches.length;
-  document.getElementById('r-topvibe').textContent = topVibe;
+  document.getElementById('r-topvibe').textContent = topLabel;
 
   let line = 'Thoda scroll kar aur Like/Replay maar, roast yahin print hoga.';
   if (l + rep > 0) {
     if (rep >= 4) line = `Looped ${rep}x already. Same jam repeat karne se unka reply nahi aayega.`;
-    else if (l >= 4) line = `${l} likes in one session — poora ${topVibe.toLowerCase()} soundtrack bana raha hai.`;
-    else line = `Played ${played} jams, ${l} likes & ${rep}x replays. Vibe leaning ${topVibe}.`;
+    else if (l >= 4) line = `${l} likes in one session — poora ${VIBE_LABELS[topCat].toLowerCase()} soundtrack bana raha hai.`;
+    else line = `Played ${played} jams, ${l} likes & ${rep}x replays. Vibe leaning ${VIBE_LABELS[topCat]}.`;
   }
   document.getElementById('roast-text').textContent = line;
 }
