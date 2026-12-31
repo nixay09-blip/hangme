@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <circle cx="60" cy="60" r="58" fill="#ffffff" />
-  <g transform="translate(27.5, 11.5) scale(0.76)" fill="#050507">
+  <rect width="120" height="120" fill="#ffffff" />
+  <g transform="translate(32.7, 22.4) scale(0.60)" fill="#050507">
     <path d="M54 11C64 12 68 21 64 34C60 47 57 57 55 65C53 72 41 73 37 66C33 59 35 46 39 33C43 19 45 10 54 11Z" />
     <path d="M45 76C49 76 51 82 55 84C60 86 65 86 64 91C63 96 58 98 57 103C56 108 57 113 52 114C47 115 44 110 40 110C36 110 33 116 28 113C24 110 27 104 26 99C25 94 20 91 22 86C24 82 30 84 34 82C38 80 41 76 45 76Z" />
   </g>
