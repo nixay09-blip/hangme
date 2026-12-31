@@ -1,5 +1,5 @@
 {
-  "name": "hangmee — jams & strangers",
+  "name": "hangmee",
   "short_name": "hangmee",
   "start_url": "/",
   "display": "standalone",
@@ -8,13 +8,13 @@
   "description": "Infinite viral jams that turn strangers into friends.",
   "icons": [
     {
-      "src": "/logo.svg?v=3",
+      "src": "/logo.svg?v=4",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/logo.svg?v=3",
+      "src": "/logo.svg?v=4",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable"
