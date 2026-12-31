@@ -24,13 +24,32 @@ const BAD_GENRES = /\b(tamil|telugu|malayalam|kannada|devotional|carnatic|region
 const LEGACY_UID = /^u_[a-z0-9]{6,}$/i;
 const CACHE_TTL_MS = 1000 * 60 * 60 * 6;
 const PRESENCE_TTL_MS = 1000 * 60 * 5;
-const VALID_VIBES = ['#LateNight', '#2AMSad', '#Punjabi', '#Indie'];
-const VIBE_CATS = ['sad', 'bollywood', 'punjabi', 'indie', 'global'];
-const VIBE_LABELS = { sad: '2AM Sad', bollywood: 'Bollywood', punjabi: 'Punjabi', indie: 'Indie', global: 'Global' };
+const VALID_VIBES = ['#LateNight', '#2AMSad', '#Punjabi', '#Indie', '#DHH'];
+
+// 12 Dynamic Moods
+const VIBE_CATS = [
+  'indie', 'sad', 'bollywood', 'punjabi', 'dhh', 'global',
+  'heartbreak', 'drive', 'hype', 'chill', 'nostalgia', 'rnb'
+];
+const VIBE_LABELS = {
+  indie: 'Indie',
+  sad: '2AM',
+  bollywood: 'Bollywood',
+  punjabi: 'Punjabi',
+  dhh: 'DHH',
+  global: 'Global',
+  heartbreak: 'Heartbreak',
+  drive: 'Late Drive',
+  hype: 'Gym Hype',
+  chill: 'Chill',
+  nostalgia: '2000s',
+  rnb: 'R&B'
+};
 
 const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
 const cleanHandle = (raw) => String(raw || '').trim().replace(/^[!@]+/, '').toLowerCase().replace(/[^a-z0-9_.]/g, '');
+const buzz = (ms = 12) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 
 function safeJson(key, fallback) {
   try {
@@ -56,6 +75,7 @@ async function fetchJson(url, timeoutMs = 8000) {
 function normalizeVibe(v) {
   if (VALID_VIBES.includes(v)) return v;
   const s = String(v || '').toLowerCase();
+  if (s.includes('dhh') || s.includes('hip')) return '#DHH';
   if (s.includes('indie')) return '#Indie';
   if (s.includes('punjabi')) return '#Punjabi';
   if (s.includes('sad')) return '#2AMSad';
@@ -68,108 +88,126 @@ function normalizeGender(g) {
   return 'male';
 }
 
-// Verified Reels & Spotify Viral Opening Hits (guaranteed viral first impressions)
+// Verified Reels & Spotify Viral Opening Hits
 const SPOTIFY_REELS_TOP = [
   ["Sahiba", "Aditya Rikhari", "indie"],
   ["Jo Tum Mere Ho", "Anuv Jain", "indie"],
   ["Finding Her", "Kushagra", "sad"],
   ["Jhol", "Maanu", "indie"],
-  ["Raanjhan", "Parampara Tandon", "bollywood"],
+  ["Raanjhan", "Parampara Tandon", "heartbreak"],
   ["Die With A Smile", "Lady Gaga", "global"],
   ["APT.", "ROSÉ", "global"],
   ["Tauba Tauba", "Karan Aujla", "punjabi"],
   ["Ishq", "Faheem Abdullah", "sad"],
   ["Paro", "Aditya Rikhari", "indie"],
-  ["Blue", "yung kai", "global"],
+  ["Blue", "yung kai", "chill"],
   ["Wavy", "Karan Aujla", "punjabi"],
   ["Maand", "Bayaan", "indie"],
-  ["Timeless", "The Weeknd", "global"],
-  ["Haseen", "Talwiinder", "punjabi"],
+  ["Timeless", "The Weeknd", "rnb"],
+  ["Haseen", "Talwiinder", "drive"],
   ["Aaj Ki Raat", "Sachin-Jigar", "bollywood"],
   ["Birds of a Feather", "Billie Eilish", "global"],
-  ["Winning Speech", "Karan Aujla", "punjabi"],
-  ["Husn", "Anuv Jain", "sad"],
-  ["Sailor Song", "Gigi Perez", "global"],
+  ["Winning Speech", "Karan Aujla", "hype"],
+  ["Khatta Flow", "Seedhe Maut", "dhh"],
+  ["Sailor Song", "Gigi Perez", "sad"],
   ["Ordinary", "Alex Warren", "global"],
   ["Sajni", "Arijit Singh", "bollywood"],
-  ["Luther", "Kendrick Lamar", "global"],
-  ["Qatal", "Guru Randhawa", "punjabi"]
+  ["Luther", "Kendrick Lamar", "rnb"],
+  ["Big Dawgs", "Hanumankind", "dhh"]
 ];
 
 const VIRAL_POOLS = {
   indie: [
-    ["Sahiba", "Aditya Rikhari"], ["Jo Tum Mere Ho", "Anuv Jain"], ["Finding Her", "Kushagra"],
-    ["Jhol", "Maanu"], ["Paro", "Aditya Rikhari"], ["Ishq", "Faheem Abdullah"],
-    ["Maand", "Bayaan"], ["Husn", "Anuv Jain"], ["Alag Aasmaan", "Anuv Jain"],
-    ["Akhiyaan Gulaab", "Mitraz"], ["Nadaniyan", "Akshath"], ["Co2", "Prateek Kuhad"],
-    ["Choo Lo", "The Local Train"], ["Faasle", "Aditya Rikhari"], ["Ranjheya Ve", "Zain Zohaib"],
+    ["Sahiba", "Aditya Rikhari"], ["Jo Tum Mere Ho", "Anuv Jain"], ["Jhol", "Maanu"],
+    ["Paro", "Aditya Rikhari"], ["Maand", "Bayaan"], ["Husn", "Anuv Jain"],
+    ["Alag Aasmaan", "Anuv Jain"], ["Akhiyaan Gulaab", "Mitraz"], ["Nadaniyan", "Akshath"],
+    ["Co2", "Prateek Kuhad"], ["Choo Lo", "The Local Train"], ["Faasle", "Aditya Rikhari"],
     ["Tere Pyaar Mein", "Kaavish"], ["Baarishein", "Anuv Jain"], ["Kasoor", "Prateek Kuhad"]
   ],
+  sad: [
+    ["Finding Her", "Kushagra"], ["Ishq", "Faheem Abdullah"], ["Jo Tum Mere Ho", "Anuv Jain"],
+    ["Husn", "Anuv Jain"], ["Glimpse of Us", "Joji"], ["Apocalypse", "Cigarettes After Sex"],
+    ["Sailor Song", "Gigi Perez"], ["Aaoge Tum Kabhi", "The Local Train"], ["Blue", "yung kai"],
+    ["Slow Dancing in the Dark", "Joji"], ["Let Down", "Radiohead"], ["No Surprises", "Radiohead"]
+  ],
   bollywood: [
-    ["Raanjhan", "Parampara Tandon"], ["Aaj Ki Raat", "Sachin-Jigar"], ["Sajni", "Arijit Singh"],
-    ["O Maahi", "Arijit Singh"], ["Pehle Bhi Main", "Vishal Mishra"], ["Satranga", "Arijit Singh"],
-    ["Chaleya", "Arijit Singh"], ["Ve Kamleya", "Arijit Singh"], ["Apna Bana Le", "Arijit Singh"],
-    ["Tu Hai Kahan", "AUR"], ["Kesariya", "Arijit Singh"], ["Tum Se Hi", "Mohit Chauhan"],
-    ["Tum Ho", "Mohit Chauhan"], ["Shayad", "Pritam"], ["Kun Faya Kun", "A.R. Rahman"],
-    ["Raataan Lambiyan", "Jubin Nautiyal"], ["Heeriye", "Jasleen Royal"], ["Zara Sa", "KK"]
+    ["Aaj Ki Raat", "Sachin-Jigar"], ["Sajni", "Arijit Singh"], ["O Maahi", "Arijit Singh"],
+    ["Pehle Bhi Main", "Vishal Mishra"], ["Satranga", "Arijit Singh"], ["Chaleya", "Arijit Singh"],
+    ["Ve Kamleya", "Arijit Singh"], ["Apna Bana Le", "Arijit Singh"], ["Kesariya", "Arijit Singh"],
+    ["Heeriye", "Jasleen Royal"], ["Raataan Lambiyan", "Jubin Nautiyal"], ["Shayad", "Pritam"]
   ],
   punjabi: [
-    ["Tauba Tauba", "Karan Aujla"], ["Wavy", "Karan Aujla"], ["Winning Speech", "Karan Aujla"],
-    ["Softly", "Karan Aujla"], ["Haseen", "Talwiinder"], ["Khayaal", "Talwiinder"],
-    ["Millionaire", "Yo Yo Honey Singh"], ["Qatal", "Guru Randhawa"], ["Hass Hass", "Diljit Dosanjh"],
-    ["Lover", "Diljit Dosanjh"], ["With You", "AP Dhillon"], ["Excuses", "AP Dhillon"],
-    ["Cheques", "Shubh"], ["One Love", "Shubh"], ["Big Dawgs", "Hanumankind"],
-    ["Khatta Flow", "Seedhe Maut"], ["Wishes", "Hasan Raheem"], ["295", "Sidhu Moose Wala"]
+    ["Tauba Tauba", "Karan Aujla"], ["Wavy", "Karan Aujla"], ["Softly", "Karan Aujla"],
+    ["Hass Hass", "Diljit Dosanjh"], ["Lover", "Diljit Dosanjh"], ["With You", "AP Dhillon"],
+    ["Excuses", "AP Dhillon"], ["Cheques", "Shubh"], ["One Love", "Shubh"],
+    ["Qatal", "Guru Randhawa"], ["Millionaire", "Yo Yo Honey Singh"], ["295", "Sidhu Moose Wala"]
   ],
-  sad: [
-    ["Jo Tum Mere Ho", "Anuv Jain"], ["Finding Her", "Kushagra"], ["Ishq", "Faheem Abdullah"],
-    ["Jhol", "Maanu"], ["Raanjhan", "Parampara Tandon"], ["Maand", "Bayaan"],
-    ["Husn", "Anuv Jain"], ["Blue", "yung kai"], ["Glimpse of Us", "Joji"],
-    ["Apocalypse", "Cigarettes After Sex"], ["Agar Tum Saath Ho", "Arijit Singh"],
-    ["Channa Mereya", "Arijit Singh"], ["Kya Mujhe Pyaar Hai", "KK"], ["Tu Hi Haqeeqat", "Pritam"],
-    ["Aaoge Tum Kabhi", "The Local Train"], ["Die With A Smile", "Lady Gaga"]
+  dhh: [
+    ["Khatta Flow", "Seedhe Maut"], ["Nanchaku", "Seedhe Maut"], ["Lukachuppi", "Seedhe Maut"],
+    ["Big Dawgs", "Hanumankind"], ["No Cap", "KR$NA"], ["I Guess", "KR$NA"],
+    ["3:59 AM", "DIVINE"], ["Mirchi", "DIVINE"], ["Wishes", "Hasan Raheem"],
+    ["Tu Hai Kahan", "AUR"], ["Bayaan", "Talha Anjum"], ["Downers At Dusk", "Talha Anjum"]
   ],
   global: [
     ["Die With A Smile", "Lady Gaga"], ["APT.", "ROSÉ"], ["Birds of a Feather", "Billie Eilish"],
-    ["Timeless", "The Weeknd"], ["Blue", "yung kai"], ["Sailor Song", "Gigi Perez"],
-    ["Ordinary", "Alex Warren"], ["Luther", "Kendrick Lamar"], ["Espresso", "Sabrina Carpenter"],
-    ["End of Beginning", "Djo"], ["Not Like Us", "Kendrick Lamar"], ["Messy", "Lola Young"],
-    ["Good Luck, Babe!", "Chappell Roan"], ["Too Sweet", "Hozier"], ["Beautiful Things", "Benson Boone"],
-    ["Snooze", "SZA"], ["Starboy", "The Weeknd"], ["I Wanna Be Yours", "Arctic Monkeys"],
-    ["Pink + White", "Frank Ocean"], ["Swim", "Chase Atlantic"], ["Blinding Lights", "The Weeknd"]
+    ["Espresso", "Sabrina Carpenter"], ["Ordinary", "Alex Warren"], ["End of Beginning", "Djo"],
+    ["Good Luck, Babe!", "Chappell Roan"], ["Too Sweet", "Hozier"], ["Messy", "Lola Young"],
+    ["Beautiful Things", "Benson Boone"], ["Blinding Lights", "The Weeknd"], ["As It Was", "Harry Styles"]
+  ],
+  heartbreak: [
+    ["Raanjhan", "Parampara Tandon"], ["Agar Tum Saath Ho", "Arijit Singh"], ["Channa Mereya", "Arijit Singh"],
+    ["Tu Hi Haqeeqat", "Pritam"], ["Tum Ho", "Mohit Chauhan"], ["Phir Bhi Tumko Chaahunga", "Arijit Singh"],
+    ["Bekhayali", "Sachet Tandon"], ["Hamari Adhuri Kahani", "Arijit Singh"], ["Tujhe Bhula Diya", "Vishal-Shekhar"],
+    ["Kabira", "Pritam"], ["Khairiyat", "Arijit Singh"], ["Phir Le Aya Dil", "Arijit Singh"]
+  ],
+  drive: [
+    ["Haseen", "Talwiinder"], ["Khayaal", "Talwiinder"], ["Starboy", "The Weeknd"],
+    ["After Hours", "The Weeknd"], ["Swim", "Chase Atlantic"], ["I Wanna Be Yours", "Arctic Monkeys"],
+    ["Sweater Weather", "The Neighbourhood"], ["505", "Arctic Monkeys"], ["Nights", "Frank Ocean"],
+    ["Night Changes", "One Direction"], ["Sajna", "Badshah"], ["Brown Munde", "AP Dhillon"]
+  ],
+  hype: [
+    ["Winning Speech", "Karan Aujla"], ["Not Like Us", "Kendrick Lamar"], ["FE!N", "Travis Scott"],
+    ["SICKO MODE", "Travis Scott"], ["GOOSEBUMPS", "Travis Scott"], ["Humble", "Kendrick Lamar"],
+    ["Believer", "Imagine Dragons"], ["Till I Collapse", "Eminem"], ["Elevated", "Shubh"],
+    ["King Shit", "Shubh"], ["Still Rollin", "Shubh"], ["Aam Jahe Munde", "Parmish Verma"]
+  ],
+  chill: [
+    ["Blue", "yung kai"], ["Pink + White", "Frank Ocean"], ["Here With Me", "d4vd"],
+    ["Sunsetz", "Cigarettes After Sex"], ["Let It Happen", "Tame Impala"], ["The Less I Know The Better", "Tame Impala"],
+    ["Iktara", "Amit Trivedi"], ["Kun Faya Kun", "A.R. Rahman"], ["Safarnama", "Lucky Ali"],
+    ["O Sanam", "Lucky Ali"], ["Sham", "Amit Trivedi"], ["Khaabon Ke Parinday", "Shankar-Ehsaan-Loy"]
+  ],
+  nostalgia: [
+    ["Zara Sa", "KK"], ["Kya Mujhe Pyaar Hai", "KK"], ["Tum Se Hi", "Mohit Chauhan"],
+    ["Tera Hone Laga Hoon", "Atif Aslam"], ["Pehli Nazar Mein", "Atif Aslam"], ["Khuda Jaane", "KK"],
+    ["Pee Loon", "Mohit Chauhan"], ["Ajab Si", "KK"], ["Kal Ho Naa Ho", "Sonu Nigam"],
+    ["Main Agar Kahoon", "Sonu Nigam"], ["Tere Bina", "A.R. Rahman"], ["Subhanallah", "Pritam"]
+  ],
+  rnb: [
+    ["Timeless", "The Weeknd"], ["Luther", "Kendrick Lamar"], ["Snooze", "SZA"],
+    ["Kill Bill", "SZA"], ["Die For You", "The Weeknd"], ["Call Out My Name", "The Weeknd"],
+    ["One Of The Girls", "The Weeknd"], ["Ivy", "Frank Ocean"], ["Redbone", "Childish Gambino"],
+    ["Peaches", "Justin Bieber"], ["See You Again", "Tyler, The Creator"], ["Best Part", "Daniel Caesar"]
   ]
 };
 
-// Endless artist radio roster (feeds infinite discovery forever after curated hits)
 const RADIO_ARTISTS = {
-  indie: [
-    "Aditya Rikhari", "Anuv Jain", "Prateek Kuhad", "Mitraz", "Bayaan", "Maanu",
-    "The Local Train", "Kaavish", "Hasan Raheem", "Zaeden", "Osho Jain", "Ritviz",
-    "When Chai Met Toast", "Taba Chake", "Bharat Chauhan", "Vayu", "Abdul Hannan", "AUR"
-  ],
-  bollywood: [
-    "Arijit Singh", "Pritam", "Sachin-Jigar", "Vishal Mishra", "A.R. Rahman", "Mohit Chauhan",
-    "Shreya Ghoshal", "Atif Aslam", "KK", "Jubin Nautiyal", "Amit Trivedi", "Vishal-Shekhar",
-    "Sachet-Parampara", "Armaan Malik", "Darshan Raval", "Mithoon", "Sunidhi Chauhan", "Sonu Nigam"
-  ],
-  punjabi: [
-    "Karan Aujla", "Diljit Dosanjh", "AP Dhillon", "Shubh", "Talwiinder", "Seedhe Maut",
-    "Guru Randhawa", "Sidhu Moose Wala", "KR$NA", "DIVINE", "Hanumankind", "The PropheC",
-    "Arjan Dhillon", "Prem Dhillon", "Harrdy Sandhu", "Amrinder Gill", "King", "Raftaar"
-  ],
-  sad: [
-    "Anuv Jain", "Faheem Abdullah", "Arijit Singh", "Joji", "Cigarettes After Sex", "Vishal Mishra",
-    "KK", "Prateek Kuhad", "Bayaan", "Maanu", "Atif Aslam", "Billie Eilish",
-    "The Neighbourhood", "Lana Del Rey", "Frank Ocean", "Mithoon", "Jubin Nautiyal", "yung kai"
-  ],
-  global: [
-    "The Weeknd", "Billie Eilish", "Sabrina Carpenter", "Kendrick Lamar", "Bruno Mars", "SZA",
-    "Arctic Monkeys", "Frank Ocean", "Chase Atlantic", "Tame Impala", "Tate McRae", "Chappell Roan",
-    "Travis Scott", "Drake", "Post Malone", "Dua Lipa", "Hozier", "Lana Del Rey", "Djo", "Gracie Abrams"
-  ]
+  indie: ["Aditya Rikhari", "Anuv Jain", "Prateek Kuhad", "Mitraz", "Bayaan", "Maanu", "The Local Train", "Kaavish", "Zaeden", "Osho Jain", "When Chai Met Toast", "Taba Chake"],
+  sad: ["Anuv Jain", "Faheem Abdullah", "Joji", "Cigarettes After Sex", "Billie Eilish", "Lana Del Rey", "Kushagra", "Bayaan", "The Neighbourhood", "yung kai"],
+  bollywood: ["Arijit Singh", "Pritam", "Sachin-Jigar", "Vishal Mishra", "Shreya Ghoshal", "Jubin Nautiyal", "Sachet-Parampara", "Armaan Malik", "Darshan Raval", "Jasleen Royal"],
+  punjabi: ["Karan Aujla", "Diljit Dosanjh", "AP Dhillon", "Shubh", "Guru Randhawa", "Sidhu Moose Wala", "Arjan Dhillon", "Harrdy Sandhu", "Amrinder Gill", "The PropheC"],
+  dhh: ["Seedhe Maut", "KR$NA", "DIVINE", "Talha Anjum", "Hanumankind", "Hasan Raheem", "Raftaar", "King", "MC STAN", "Emiway Bantai", "AUR", "Karma"],
+  global: ["Billie Eilish", "Sabrina Carpenter", "Bruno Mars", "Chappell Roan", "Tate McRae", "Hozier", "Djo", "Gracie Abrams", "Dua Lipa", "Harry Styles", "Benson Boone"],
+  heartbreak: ["Arijit Singh", "Mithoon", "Vishal Mishra", "Atif Aslam", "Mohit Chauhan", "Parampara Tandon", "B Praak", "Jubin Nautiyal", "Darshan Raval"],
+  drive: ["Talwiinder", "The Weeknd", "Chase Atlantic", "Arctic Monkeys", "The Neighbourhood", "AP Dhillon", "Travis Scott", "Post Malone", "Badshah"],
+  hype: ["Karan Aujla", "Shubh", "Kendrick Lamar", "Travis Scott", "Eminem", "Metro Boomin", "Drake", "Playboi Carti", "DIVINE", "Sidhu Moose Wala"],
+  chill: ["Tame Impala", "Frank Ocean", "Amit Trivedi", "Lucky Ali", "A.R. Rahman", "d4vd", "Mac DeMarco", "Cigarettes After Sex", "Ritviz", "Prateek Kuhad"],
+  nostalgia: ["KK", "Atif Aslam", "Mohit Chauhan", "Sonu Nigam", "Pritam", "Vishal-Shekhar", "Shankar-Ehsaan-Loy", "Shaan", "Sunidhi Chauhan", "A.R. Rahman"],
+  rnb: ["The Weeknd", "SZA", "Frank Ocean", "Daniel Caesar", "Brent Faiyaz", "Giveon", "Summer Walker", "Bryson Tiller", "Khalid", "Partynextdoor"]
 };
 
-// ================= 200,000+ UNIQUE HAND-DRAWN BUST PORTRAIT AVATARS =================
+// ================= SEAMLESS FLOWING HAND-DRAWN PORTRAIT AVATARS =================
 function hashSeed(str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) {
@@ -188,12 +226,12 @@ function mulberry32(a) {
   };
 }
 
-const PAPER_BG = ['#f7f7f9', '#f5f2eb', '#eef3f7', '#f5eff4', '#eef5f0', '#f6f1e9', '#f0f0f8', '#f8f0ee'];
+const PAPER_BG = ['#f7f7f9', '#f6f3ec', '#eef3f7', '#f5eff4', '#eef5f0', '#f6f1e9', '#f0f0f8', '#f8f0ee'];
 
 function avatarSvg(handle, seed = 0, gender = 'male') {
   const clean = cleanHandle(handle) || 'hangmee';
   const g = normalizeGender(gender);
-  const rand = mulberry32(hashSeed(`hm_av_v7::${clean}::${seed || 0}::${g}`));
+  const rand = mulberry32(hashSeed(`hm_av_v8::${clean}::${seed || 0}::${g}`));
   const pick = (n) => Math.floor(rand() * n);
 
   const ink = '#0b0b0f';
@@ -204,55 +242,67 @@ function avatarSvg(handle, seed = 0, gender = 'male') {
   const mouthIdx = pick(8);
   const glassesIdx = pick(6);
   const outfitIdx = pick(6);
-  const cheekIdx = pick(4); // 0: ticks, 1: dots/freckles, 2: mole, 3: clean
-  const accIdx = pick(4);   // earrings / hair clip / none
-  const headTilt = (pick(7) - 3) * 1.1;
+  const cheekIdx = pick(4);
+  const accIdx = pick(4);
+  const headTilt = (pick(5) - 2) * 1.1;
 
-  // Back hair layer
+  // Seamless back-hair silhouettes starting smoothly from the crown (NO flat square shoulders!)
   let backHair = '';
   if (g === 'female') {
-    if (hairIdx === 0) backHair = `<path d="M23 44 C18 66 20 84 26 92 L74 92 C80 84 82 66 77 44 Z" fill="${ink}"/>`;
-    else if (hairIdx === 1) backHair = `<path d="M25 44 C21 60 23 73 30 78 L70 78 C77 73 79 60 75 44 Z" fill="${ink}"/>`;
-    else if (hairIdx === 2) backHair = `<circle cx="50" cy="18" r="11" fill="${ink}"/><path d="M26 42 C24 58 27 70 33 74 L67 74 C73 70 76 58 74 42 Z" fill="${ink}"/>`;
-    else if (hairIdx === 3) backHair = `<circle cx="24" cy="46" r="10" fill="${ink}"/><circle cx="76" cy="46" r="10" fill="${ink}"/>`;
-    else if (hairIdx === 4) backHair = `<path d="M21 42 C14 64 17 86 24 94 L76 94 C83 86 86 64 79 42 Z" fill="${ink}"/>`;
-    else backHair = `<path d="M24 44 C19 64 23 80 30 86 L70 86 C77 80 81 64 76 44 Z" fill="${ink}"/>`;
+    if (hairIdx === 0) {
+      // Smooth long flowing hair from crown down past shoulders
+      backHair = `<path d="M50 13 C31 13 21 26 20 46 C19 64 21 82 26 94 L74 94 C79 82 81 64 80 46 C79 26 69 13 50 13 Z" fill="${ink}"/>`;
+    } else if (hairIdx === 1) {
+      // Rounded chin-length bob with inward curl
+      backHair = `<path d="M50 14 C32 14 22 26 22 45 C22 60 25 72 34 77 L66 77 C75 72 78 60 78 45 C78 26 68 14 50 14 Z" fill="${ink}"/>`;
+    } else if (hairIdx === 2) {
+      // High messy bun + smooth dome
+      backHair = `<circle cx="50" cy="14" r="11" fill="${ink}"/>
+                  <path d="M50 16 C33 16 25 27 25 45 C25 56 28 66 33 71 L67 71 C72 66 75 56 75 45 C75 27 67 16 50 16 Z" fill="${ink}"/>`;
+    } else if (hairIdx === 3) {
+      // Soft wavy wolf-cut layers
+      backHair = `<path d="M50 13 C31 13 22 25 21 43 C18 54 20 65 25 72 C22 79 24 88 30 93 L70 93 C76 88 78 79 75 72 C80 65 82 54 79 43 C78 25 69 13 50 13 Z" fill="${ink}"/>`;
+    } else if (hairIdx === 4) {
+      // Twin low space-buns + smooth crown
+      backHair = `<circle cx="23" cy="60" r="10.5" fill="${ink}"/><circle cx="77" cy="60" r="10.5" fill="${ink}"/>
+                  <path d="M50 15 C33 15 25 26 25 44 C25 55 28 65 34 70 L66 70 C72 65 75 55 75 44 C75 26 67 15 50 15 Z" fill="${ink}"/>`;
+    } else {
+      // Shoulder-length fluffy waves
+      backHair = `<path d="M50 14 C31 14 21 27 20 46 C19 60 22 75 29 84 L71 84 C78 75 81 60 80 46 C79 27 69 14 50 14 Z" fill="${ink}"/>`;
+    }
   } else if (g === 'other' && hairIdx < 3) {
-    backHair = `<path d="M24 46 C21 63 24 76 30 82 L70 82 C76 76 79 63 76 46 Z" fill="${ink}"/>`;
+    // Smooth mid-length layered wolf cut
+    backHair = `<path d="M50 14 C32 14 23 26 23 45 C22 60 25 72 31 79 L69 79 C75 72 78 60 77 45 C77 26 68 14 50 14 Z" fill="${ink}"/>`;
+  } else if (g === 'male' && hairIdx === 4) {
+    // Shaggy wolf-cut back nape hair
+    backHair = `<path d="M50 14 C33 14 24 26 24 44 C23 56 26 67 31 73 L69 73 C74 67 77 56 76 44 C76 26 67 14 50 14 Z" fill="${ink}"/>`;
   }
 
-  // Shoulders & Outfit (proper portrait bust framing)
+  // Shoulders & Outfit
   let outfit = '';
   if (outfitIdx === 0) {
-    // Hoodie
     outfit = `<path d="M18 102 C20 82 32 76 50 76 C68 76 80 82 82 102 Z" fill="${ink}"/>
               <path d="M39 77 Q50 86 61 77" fill="none" stroke="${paper}" stroke-width="2.4" stroke-linecap="round"/>
               <line x1="44" y1="84" x2="44" y2="95" stroke="${paper}" stroke-width="2" stroke-linecap="round"/>
               <line x1="56" y1="84" x2="56" y2="95" stroke="${paper}" stroke-width="2" stroke-linecap="round"/>`;
   } else if (outfitIdx === 1) {
-    // Clean crewneck outline
     outfit = `<path d="M18 102 C20 82 32 76 50 76 C68 76 80 82 82 102 Z" fill="${paper}" stroke="${ink}" stroke-width="3"/>
               <path d="M39 77 Q50 85 61 77" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`;
   } else if (outfitIdx === 2) {
-    // Striped tee
     outfit = `<path d="M18 102 C20 82 32 76 50 76 C68 76 80 82 82 102 Z" fill="${paper}" stroke="${ink}" stroke-width="3"/>
               <line x1="25" y1="88" x2="75" y2="88" stroke="${ink}" stroke-width="2.4"/>
               <line x1="21" y1="95" x2="79" y2="95" stroke="${ink}" stroke-width="2.4"/>`;
   } else if (outfitIdx === 3) {
-    // Jacket + tee
     outfit = `<path d="M18 102 C20 82 32 76 50 76 C68 76 80 82 82 102 Z" fill="${ink}"/>
               <path d="M41 76 L50 98 L59 76 Z" fill="${paper}"/>`;
   } else if (outfitIdx === 4) {
-    // Turtleneck
     outfit = `<path d="M18 102 C20 82 32 76 50 76 C68 76 80 82 82 102 Z" fill="${ink}"/>
               <rect x="42" y="70" width="16" height="10" rx="3" fill="${ink}"/>`;
   } else {
-    // Collared shirt
     outfit = `<path d="M18 102 C20 82 32 76 50 76 C68 76 80 82 82 102 Z" fill="${paper}" stroke="${ink}" stroke-width="3"/>
               <path d="M41 76 L47 85 L50 79 L53 85 L59 76" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round"/>`;
   }
 
-  // Neck + Ears + Head
   const neck = `<path d="M43 68 L43 79 Q50 83 57 79 L57 68 Z" fill="${paper}" stroke="${ink}" stroke-width="2.8" stroke-linejoin="round"/>`;
   const ears = `<path d="M30 46 C25 46 25 57 31 58" fill="${paper}" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>
                 <path d="M70 46 C75 46 75 57 69 58" fill="${paper}" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>`;
@@ -261,22 +311,48 @@ function avatarSvg(handle, seed = 0, gender = 'male') {
     : '';
   const head = `<path d="M30 42 C30 62 38 73 50 74 C62 73 70 62 70 42 C70 28 62 22 50 22 C38 22 30 28 30 42 Z" fill="${paper}" stroke="${ink}" stroke-width="2.8" stroke-linejoin="round"/>`;
 
-  // Front Hair (distinct hand-drawn silhouettes)
+  // Front Hair + Face-framing side strands (smoothly connected to crown!)
   let frontHair = '';
   if (g === 'female') {
-    if (hairIdx === 0) frontHair = `<path d="M27 46 C25 27 35 16 50 16 C65 16 75 27 73 46 C69 36 62 31 54 34 C49 27 42 33 37 37 C32 34 29 39 27 46 Z" fill="${ink}"/>`;
-    else if (hairIdx === 1) frontHair = `<path d="M27 44 C26 25 36 16 50 16 C64 16 74 25 73 44 C68 35 61 34 55 36 L50 29 L45 36 C39 34 32 35 27 44 Z" fill="${ink}"/>`;
-    else if (hairIdx === 2) frontHair = `<path d="M28 43 C28 24 37 16 50 16 C63 16 72 24 72 43 C67 32 59 29 50 30 C41 29 33 32 28 43 Z" fill="${ink}"/>`;
-    else if (hairIdx === 3) frontHair = `<path d="M27 45 C25 26 35 15 50 15 C65 15 75 26 73 45 C68 36 62 35 56 36 C52 30 47 30 43 36 C37 35 32 36 27 45 Z" fill="${ink}"/>`;
-    else if (hairIdx === 4) frontHair = `<path d="M26 46 C23 30 31 15 50 15 C69 15 77 30 74 46 C68 34 58 28 46 31 C38 35 32 38 26 46 Z" fill="${ink}"/>`;
-    else frontHair = `<path d="M27 45 C24 31 30 18 42 16 C48 13 57 13 62 17 C72 20 76 32 73 45 C68 35 60 32 52 35 C47 29 41 31 36 36 C31 34 29 39 27 45 Z" fill="${ink}"/>`;
+    if (hairIdx === 0) {
+      // Soft middle-part curtain bangs with face-framing side locks
+      frontHair = `<path d="M27 48 C26 27 36 16 50 16 C64 16 74 27 73 48 C70 38 64 31 52 29 L50 35 L48 29 C36 31 30 38 27 48 Z" fill="${ink}"/>`;
+    } else if (hairIdx === 1) {
+      // Wispy straight bangs
+      frontHair = `<path d="M27 46 C26 26 36 16 50 16 C64 16 74 26 73 46 C69 36 64 34 59 36 L55 31 L50 36 L45 31 L41 36 C36 34 31 36 27 46 Z" fill="${ink}"/>`;
+    } else if (hairIdx === 2) {
+      // Sleek side-swept fringe with loose ear strands
+      frontHair = `<path d="M27 48 C26 27 36 16 50 16 C64 16 74 27 73 48 C69 35 60 28 45 31 C36 34 31 40 27 48 Z" fill="${ink}"/>`;
+    } else if (hairIdx === 3) {
+      // Layered feathery fringe
+      frontHair = `<path d="M26 49 C25 27 35 15 50 15 C65 15 75 27 74 49 C69 37 62 32 54 35 C49 27 43 33 38 37 C32 34 29 40 26 49 Z" fill="${ink}"/>`;
+    } else if (hairIdx === 4) {
+      // Soft parted sweep
+      frontHair = `<path d="M27 47 C27 26 36 16 50 16 C64 16 73 26 73 47 C68 35 61 30 50 30 C39 30 32 35 27 47 Z" fill="${ink}"/>`;
+    } else {
+      // Textured wavy bangs
+      frontHair = `<path d="M26 48 C24 30 31 17 44 15 C51 13 60 14 66 19 C74 24 76 36 74 48 C69 37 61 32 53 35 C48 29 41 31 36 36 C31 34 28 40 26 48 Z" fill="${ink}"/>`;
+    }
   } else {
-    if (hairIdx === 0) frontHair = `<path d="M27 46 C21 39 22 27 30 22 C32 14 43 11 50 14 C59 10 70 15 71 23 C78 28 78 40 73 46 C69 36 63 32 57 35 C53 28 46 28 42 35 C36 31 31 36 27 46 Z" fill="${ink}"/>`;
-    else if (hairIdx === 1) frontHair = `<path d="M27 45 C24 31 30 17 46 15 C61 13 73 21 74 36 C75 41 74 44 72 46 C68 36 61 31 51 32 C44 35 37 38 32 37 C29 40 28 43 27 45 Z" fill="${ink}"/>`;
-    else if (hairIdx === 2) frontHair = `<path d="M27 45 C25 28 34 15 50 15 C66 15 75 28 73 45 C68 35 62 29 52 31 L50 38 L48 31 C38 29 32 35 27 45 Z" fill="${ink}"/>`;
-    else if (hairIdx === 3) frontHair = `<path d="M28 43 C27 26 36 16 50 16 C64 16 73 26 72 43 C68 34 61 32 55 34 C51 30 47 30 43 34 C37 32 32 34 28 43 Z" fill="${ink}"/>`;
-    else if (hairIdx === 4) frontHair = `<path d="M27 44 C22 35 25 23 34 19 C38 12 49 12 56 16 C65 13 73 20 74 28 C78 34 76 42 72 45 C68 36 62 32 56 35 C51 30 46 31 41 35 C36 32 31 36 27 44 Z" fill="${ink}"/>`;
-    else frontHair = `<path d="M28 42 C27 28 35 17 50 17 C65 17 73 28 72 42 C68 33 60 28 50 28 C40 28 32 33 28 42 Z" fill="${ink}"/>`;
+    if (hairIdx === 0) {
+      // Fluffy curly cloud (signature indie sketch look)
+      frontHair = `<path d="M27 46 C20 39 22 26 30 21 C33 13 44 10 51 13 C60 10 70 15 71 23 C78 28 78 40 73 46 C69 36 63 32 57 35 C53 28 46 28 42 35 C36 31 31 36 27 46 Z" fill="${ink}"/>`;
+    } else if (hairIdx === 1) {
+      // Natural side-swept flow
+      frontHair = `<path d="M27 45 C24 30 30 16 46 14 C61 12 73 21 74 36 C75 41 74 44 72 46 C68 36 61 31 51 32 C44 35 37 38 32 37 C29 40 28 43 27 45 Z" fill="${ink}"/>`;
+    } else if (hairIdx === 2) {
+      // Clean curtain bangs / middle part
+      frontHair = `<path d="M27 46 C25 27 34 15 50 15 C66 15 75 27 73 46 C68 35 61 29 52 31 L50 38 L48 31 C39 29 32 35 27 46 Z" fill="${ink}"/>`;
+    } else if (hairIdx === 3) {
+      // Textured messy fringe
+      frontHair = `<path d="M27 44 C26 26 35 15 50 15 C65 15 74 26 73 44 C68 35 61 32 55 35 L50 29 L45 35 C39 32 32 35 27 44 Z" fill="${ink}"/>`;
+    } else if (hairIdx === 4) {
+      // Shaggy layered wolf cut
+      frontHair = `<path d="M26 47 C22 35 25 22 34 18 C39 11 50 11 57 15 C66 12 74 19 75 29 C78 36 76 43 73 47 C68 36 62 32 56 35 C51 29 45 31 40 36 C34 32 29 38 26 47 Z" fill="${ink}"/>`;
+    } else {
+      // Soft wavy sweep back
+      frontHair = `<path d="M27 43 C26 26 35 16 50 16 C65 16 74 26 73 43 C68 33 60 28 50 28 C40 28 32 33 27 43 Z" fill="${ink}"/>`;
+    }
   }
 
   // Brows
@@ -286,7 +362,7 @@ function avatarSvg(handle, seed = 0, gender = 'male') {
   else if (browIdx === 2) brows = `<path d="M36 42 Q41 38 45 41" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/><path d="M55 41 Q59 40 64 42" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
   else brows = `<path d="M36 41 Q41 43 45 41.5" fill="none" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/><path d="M55 41.5 Q59 43 64 41" fill="none" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/>`;
 
-  // Eyes (8 distinct styles)
+  // Eyes
   let eyes = '';
   if (eyeIdx === 0) {
     eyes = `<path d="M36 49 Q41 45 46 49" fill="none" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/><circle cx="41" cy="50.5" r="2.7" fill="${ink}"/>
@@ -309,7 +385,7 @@ function avatarSvg(handle, seed = 0, gender = 'male') {
     eyes = `<rect x="38.5" y="47" width="5" height="5" rx="2.2" fill="${ink}"/><rect x="56.5" y="47" width="5" height="5" rx="2.2" fill="${ink}"/>`;
   }
 
-  // Eyewear (6 styles: rect, round, shades, thick, half, none)
+  // Eyewear
   let glasses = '';
   if (glassesIdx === 0) {
     glasses = `<rect x="33.5" y="44.5" width="14.5" height="10.5" rx="3.2" fill="none" stroke="${ink}" stroke-width="2.2"/>
@@ -325,7 +401,6 @@ function avatarSvg(handle, seed = 0, gender = 'male') {
                <line x1="48" y1="48.5" x2="52" y2="48.5" stroke="${ink}" stroke-width="2.4"/>`;
   }
 
-  // Nose + Cheek detail
   const nose = `<path d="M50 50.5 L49.5 56.5" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>`;
   let cheek = '';
   if (cheekIdx === 0) {
@@ -340,7 +415,6 @@ function avatarSvg(handle, seed = 0, gender = 'male') {
     cheek = `<circle cx="61.5" cy="60.5" r="1.3" fill="${ink}"/>`;
   }
 
-  // Mouth (8 styles)
   let mouth = '';
   if (mouthIdx === 0) mouth = `<path d="M46 63 Q50 64.5 54 63" fill="none" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/>`;
   else if (mouthIdx === 1) mouth = `<path d="M44 62 Q50 67.5 56 62" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
@@ -361,20 +435,35 @@ function avatarSvg(handle, seed = 0, gender = 'male') {
 }
 
 // ================= STATE =================
+function buildInitialVibeScores() {
+  const s = {};
+  for (const c of VIBE_CATS) s[c] = 3;
+  // Subtle time-of-day psychology seed
+  const hr = new Date().getHours();
+  if (hr >= 22 || hr < 5) { s.sad += 3; s.drive += 3; s.indie += 2; s.chill += 2; }
+  else if (hr >= 5 && hr < 11) { s.chill += 2; s.indie += 2; s.hype += 2; }
+  else if (hr >= 17 && hr < 22) { s.punjabi += 2; s.bollywood += 2; s.dhh += 2; s.global += 2; }
+  return s;
+}
+
 let me = safeJson('hangmee_v2_me', null);
 let currentMood = 'trending';
-let vibeScores = safeJson('hangmee_vibe_scores', { sad: 3, bollywood: 3, punjabi: 3, indie: 3, global: 3 });
-let likedArtists = safeJson('hangmee_liked_artists', []);
+let vibeScores = { ...buildInitialVibeScores(), ...safeJson('hangmee_vibe_scores_v8', {}) };
+let likedArtistsByCat = safeJson('hangmee_liked_artists_v8', {});
 let viralDeck = [];
 let viralCursor = 0;
-let poolCursors = { sad: 0, bollywood: 0, punjabi: 0, indie: 0, global: 0 };
-let radioCursors = { sad: 0, bollywood: 0, punjabi: 0, indie: 0, global: 0 };
+let poolCursors = {};
+let radioCursors = {};
+let shuffledPools = {};
+let communityDrops = [];
+let dropCursor = 0;
 let chartCountries = ['in', 'us', 'gb', 'ae', 'au', 'ca'];
 let chartCountryIdx = 0;
-let shuffledPools = {};
 let loadSeq = 0;
 let playToken = 0;
 let slideStartTime = 0;
+let consecutiveFastSkips = 0;
+let activeAmbientSlot = 'a';
 let wheelLock = false;
 let seenTrackIds = new Set();
 let seenSongKeys = new Set();
@@ -395,6 +484,9 @@ let likes = new Set();
 let replays = {};
 let matches = [];
 let liveStrangers = [];
+let crewLinks = [];
+let activeCrewTab = 'radar';
+let viewedUser = null;
 let lastSearchResults = [];
 let activeChat = null;
 let activeCommentTrack = null;
@@ -411,7 +503,7 @@ let observer = null;
 let handleCheckTimer = null;
 const audio = document.getElementById('audio');
 
-// Inline SVGs (zero emojis)
+// Inline SVGs
 const mutedSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>`;
 const soundSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
 const heartSvg = `<svg class="heart-svg" width="17" height="17" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
@@ -426,11 +518,9 @@ const pauseSvg = `<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><r
 function primaryArtist(artist) {
   return String(artist || '').toLowerCase().split(/[,&]|feat\.?|ft\.?| x /i)[0].replace(/[^a-z0-9]/g, '');
 }
-
 function cleanArtistName(artist) {
   return String(artist || '').split(/[,&]|feat\.?|ft\.?/i)[0].trim();
 }
-
 function songKey(title, artist) {
   const t = String(title || '').toLowerCase()
     .replace(/\(.*?\)|\[.*?\]/g, '')
@@ -439,7 +529,6 @@ function songKey(title, artist) {
     .replace(/(.)\1+/g, '$1');
   return `${t}::${primaryArtist(artist)}`;
 }
-
 function isCleanTrack(title, artist, genre = '') {
   if (!title || !artist) return false;
   if (REGIONAL_SCRIPT.test(title) || REGIONAL_SCRIPT.test(artist)) return false;
@@ -447,7 +536,6 @@ function isCleanTrack(title, artist, genre = '') {
   if (genre && BAD_GENRES.test(genre)) return false;
   return true;
 }
-
 function diversifyTracks(list, maxPerArtist = 2) {
   const counts = {};
   const capped = [];
@@ -468,20 +556,17 @@ function diversifyTracks(list, maxPerArtist = 2) {
   }
   return result;
 }
-
 function daysSince(iso) {
   const ts = Date.parse(iso || '');
   if (!ts || Number.isNaN(ts)) return 9999;
   return (Date.now() - ts) / 86400000;
 }
-
 function formatTime(ts) {
   if (!ts) return '';
   const d = typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
-
 async function hashPass(pass, handle) {
   const str = `hangmee::${handle}::${pass}`;
   if (window.crypto?.subtle) {
@@ -493,53 +578,65 @@ async function hashPass(pass, handle) {
   return 'fb_' + (h >>> 0).toString(16);
 }
 
-// ================= VISIBLE ADAPTIVE VIBE ALGO + DYNAMIC MOOD BAR =================
+// Smooth Dual-Layer Crossfade Aurora
+function setAmbientCover(url) {
+  const a = document.getElementById('ambient-a');
+  const b = document.getElementById('ambient-b');
+  if (!a || !b) return;
+  const cleanUrl = (url || '').replace(/"/g, '');
+  const nextSlot = activeAmbientSlot === 'a' ? 'b' : 'a';
+  const nextEl = nextSlot === 'a' ? a : b;
+  const curEl = nextSlot === 'a' ? b : a;
+  nextEl.style.backgroundImage = cleanUrl ? `url("${cleanUrl}")` : 'none';
+  nextEl.classList.add('active');
+  curEl.classList.remove('active');
+  activeAmbientSlot = nextSlot;
+}
+
+// ================= 12-MOOD ADAPTIVE ALGO + DYNAMIC MOOD BAR =================
 function seedVibeScoresFromProfile(vibeTag) {
-  const base = { sad: 3, bollywood: 3, punjabi: 3, indie: 3, global: 3 };
+  const base = buildInitialVibeScores();
   const v = normalizeVibe(vibeTag);
-  if (v === '#2AMSad') { base.sad += 6; base.indie += 2; }
-  else if (v === '#Punjabi') { base.punjabi += 6; base.bollywood += 2; }
-  else if (v === '#Indie') { base.indie += 6; base.sad += 2; }
-  else { base.global += 4; base.indie += 3; base.sad += 2; }
+  if (v === '#2AMSad') { base.sad += 6; base.heartbreak += 4; base.indie += 2; }
+  else if (v === '#Punjabi') { base.punjabi += 6; base.hype += 3; base.drive += 2; }
+  else if (v === '#Indie') { base.indie += 6; base.chill += 3; base.sad += 2; }
+  else if (v === '#DHH') { base.dhh += 6; base.hype += 4; base.punjabi += 2; }
+  else { base.drive += 5; base.rnb += 3; base.indie += 3; }
   return base;
 }
 
 function getRankedVibes() {
   return [...VIBE_CATS].sort((a, b) => (vibeScores[b] || 0) - (vibeScores[a] || 0));
 }
-
 function getTopVibeCat() {
   return getRankedVibes()[0] || 'indie';
 }
-
 function getWeightedVibeOrder() {
-  return [...VIBE_CATS].sort((a, b) => ((vibeScores[b] || 0) + Math.random() * 2.5) - ((vibeScores[a] || 0) + Math.random() * 2.5));
+  return [...VIBE_CATS].sort((a, b) => ((vibeScores[b] || 0) + Math.random() * 2.4) - ((vibeScores[a] || 0) + Math.random() * 2.4));
 }
 
-function reorderMoodBar() {
+function renderMoodBar() {
   const bar = document.getElementById('mood-bar');
   if (!bar) return;
-  const forYou = bar.querySelector('[data-mood="trending"]');
-  const drops = bar.querySelector('[data-mood="drops"]');
   const ranked = getRankedVibes();
   const topCat = ranked[0];
-
-  for (const cat of ranked) {
-    const btn = bar.querySelector(`[data-mood="${cat}"]`);
-    if (btn && drops) {
-      btn.classList.toggle('fav-mood', cat === topCat);
-      bar.insertBefore(btn, drops);
-    }
-  }
-  if (forYou && bar.firstElementChild !== forYou) bar.prepend(forYou);
+  const pills = [
+    { id: 'trending', label: 'For You', fav: false },
+    ...ranked.map(cat => ({ id: cat, label: VIBE_LABELS[cat], fav: cat === topCat })),
+    { id: 'drops', label: 'Drops', fav: false }
+  ];
+  bar.innerHTML = pills.map(p =>
+    `<button class="mood-pill ${currentMood === p.id ? 'active' : ''} ${p.fav ? 'fav-mood' : ''}" data-mood="${p.id}" onclick="selectMood('${p.id}', this)">${esc(p.label)}</button>`
+  ).join('');
 }
 
 function renderVibeDna() {
   const el = document.getElementById('vibe-dna-profile');
   if (!el) return;
   const ranked = getRankedVibes();
-  const total = Math.max(1, ranked.reduce((sum, c) => sum + Math.max(1, vibeScores[c] || 0), 0));
-  el.innerHTML = ranked.map((cat, idx) => {
+  const top5 = ranked.slice(0, 5);
+  const total = Math.max(1, top5.reduce((sum, c) => sum + Math.max(1, vibeScores[c] || 0), 0));
+  el.innerHTML = top5.map((cat, idx) => {
     const pct = Math.round((Math.max(1, vibeScores[cat] || 0) / total) * 100);
     return `
       <div class="dna-row ${idx === 0 ? 'top' : ''}">
@@ -552,40 +649,39 @@ function renderVibeDna() {
 }
 
 window.resetVibeAlgo = () => {
-  vibeScores = { sad: 3, bollywood: 3, punjabi: 3, indie: 3, global: 3 };
-  likedArtists = [];
-  localStorage.setItem('hangmee_vibe_scores', JSON.stringify(vibeScores));
-  localStorage.setItem('hangmee_liked_artists', '[]');
+  vibeScores = buildInitialVibeScores();
+  likedArtistsByCat = {};
+  localStorage.setItem('hangmee_vibe_scores_v8', JSON.stringify(vibeScores));
+  localStorage.setItem('hangmee_liked_artists_v8', '{}');
   if (me) updateDoc(doc(db, 'users', me.handle), { vibeScores, topVibe: getTopVibeCat() }).catch(() => {});
-  reorderMoodBar();
+  renderMoodBar();
   renderVibeDna();
   updateRoast();
   showToast('Vibe algo reset');
 };
 
-function rememberLikedArtist(artist) {
+function rememberLikedArtist(cat, artist) {
   const clean = cleanArtistName(artist);
-  if (!clean || clean.length < 2) return;
-  likedArtists = [clean, ...likedArtists.filter(a => a.toLowerCase() !== clean.toLowerCase())].slice(0, 12);
-  localStorage.setItem('hangmee_liked_artists', JSON.stringify(likedArtists));
+  if (!clean || clean.length < 2 || !VIBE_CATS.includes(cat)) return;
+  const list = likedArtistsByCat[cat] || [];
+  likedArtistsByCat[cat] = [clean, ...list.filter(a => a.toLowerCase() !== clean.toLowerCase())].slice(0, 8);
+  localStorage.setItem('hangmee_liked_artists_v8', JSON.stringify(likedArtistsByCat));
 }
 
 function recordVibeSignal(cat, delta, artist = '') {
   if (!VIBE_CATS.includes(cat)) return;
   const prevTop = getTopVibeCat();
   vibeScores[cat] = Math.max(1, Math.min(90, (vibeScores[cat] || 3) + delta));
-  localStorage.setItem('hangmee_vibe_scores', JSON.stringify(vibeScores));
-  if (delta >= 4 && artist) rememberLikedArtist(artist);
+  localStorage.setItem('hangmee_vibe_scores_v8', JSON.stringify(vibeScores));
+  if (delta >= 4 && artist) rememberLikedArtist(cat, artist);
 
   const newTop = getTopVibeCat();
-  reorderMoodBar();
+  renderMoodBar();
   renderVibeDna();
 
-  // Visually inform user when algo adapts to their new dominant vibe
   if (newTop !== prevTop && delta > 0) {
     showToast(`Feed tuned to ${VIBE_LABELS[newTop]} vibe`);
   }
-  // If user is on For You and strongly liked/replayed, prefetch a fresh adapted batch
   if (currentMood === 'trending' && delta >= 5 && !isLoadingMore) {
     loadMoreTracks(cat);
   }
@@ -594,28 +690,73 @@ function recordVibeSignal(cat, delta, artist = '') {
   }
 }
 
+// ================= CREW / PINGS HELPERS (GEN-Z FRIENDS) =================
+function getCrewHandles() {
+  const set = new Set();
+  for (const l of crewLinks) {
+    if (l.status === 'locked') {
+      const other = (l.users || []).find(u => u !== me?.handle);
+      if (other) set.add(other);
+    }
+  }
+  return set;
+}
+function getIncomingPings() {
+  return crewLinks.filter(l => l.status === 'pending' && l.to === me?.handle && !blockedUsers.has(l.from));
+}
+function getCrewLinkWith(otherHandle) {
+  return crewLinks.find(l => (l.users || []).includes(otherHandle));
+}
+
+function updateCrewBadges() {
+  const unreadChats = matches.filter(m =>
+    m.lastMsgAt && m.lastSender && m.lastSender !== me?.handle && m.lastMsgAt > (lastReadMap[m.roomId] || 0)
+  ).length;
+  const pingsCnt = getIncomingPings().length;
+  const total = unreadChats + pingsCnt;
+
+  const dockBadge = document.getElementById('crew-badge');
+  if (dockBadge) {
+    dockBadge.textContent = total > 0 ? total : '';
+    dockBadge.classList.toggle('show', total > 0);
+  }
+  const pingsBadge = document.getElementById('pings-count-badge');
+  if (pingsBadge) {
+    pingsBadge.textContent = pingsCnt;
+    pingsBadge.style.display = pingsCnt > 0 ? 'inline-flex' : 'none';
+  }
+}
+
+window.switchCrewTab = (tab) => {
+  activeCrewTab = tab;
+  ['radar', 'chats', 'crew'].forEach(t => {
+    document.getElementById(`ctab-${t}`)?.classList.toggle('active', t === tab);
+    const panel = document.getElementById(`cpanel-${t}`);
+    if (panel) panel.style.display = t === tab ? 'block' : 'none';
+  });
+  renderCrewSheet();
+};
+
 function computeCandidatePriority(other) {
   let score = 0;
   const myG = normalizeGender(me?.gender);
   const theirG = normalizeGender(other.gender);
-
   if ((myG === 'male' && theirG === 'female') || (myG === 'female' && theirG === 'male')) score += 55;
   else if (myG === 'other' || theirG === 'other') score += 28;
-
   if (other.topVibe && other.topVibe === getTopVibeCat()) score += 24;
   if (other.vibe && normalizeVibe(other.vibe) === normalizeVibe(me?.vibe)) score += 14;
   if (other.city && me?.city && other.city.toLowerCase() === me.city.toLowerCase()) score += 8;
   return score;
 }
 
-function computeMatchPercent(otherHandle, otherVibe, otherTopVibe, otherGender, trackTitle) {
+function computeMatchPercent(otherHandle, otherVibe, otherTopVibe, otherGender, seedText = '') {
   let pct = 78;
   const myG = normalizeGender(me?.gender);
   const theirG = normalizeGender(otherGender);
   if ((myG === 'male' && theirG === 'female') || (myG === 'female' && theirG === 'male')) pct += 7;
   if (otherTopVibe && otherTopVibe === getTopVibeCat()) pct += 7;
   if (otherVibe && normalizeVibe(otherVibe) === normalizeVibe(me?.vibe)) pct += 4;
-  pct += (hashSeed(`${me?.handle}_${otherHandle}_${trackTitle}`) % 4);
+  pct += (hashSeed(`${me?.handle}_${otherHandle}_${seedText}`) % 4);
   return Math.min(99, pct);
 }
 
@@ -623,9 +764,8 @@ function updateStreak() {
   const today = new Date().toISOString().slice(0, 10);
   const yest = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   const saved = safeJson('hangmee_streak', { date: '', count: 0 });
-  if (saved.date === today) {
-    streakCount = Math.max(1, saved.count);
-  } else if (saved.date === yest) {
+  if (saved.date === today) streakCount = Math.max(1, saved.count);
+  else if (saved.date === yest) {
     streakCount = (saved.count || 0) + 1;
     localStorage.setItem('hangmee_streak', JSON.stringify({ date: today, count: streakCount }));
   } else {
@@ -634,7 +774,7 @@ function updateStreak() {
   }
 }
 
-// ================= AUDIO & DESKTOP SMOOTH SCROLL =================
+// ================= AUDIO & SMOOTH DESKTOP SCROLL =================
 audio.addEventListener('play', () => { if (!audio.muted) document.body.classList.add('is-playing'); });
 audio.addEventListener('pause', () => document.body.classList.remove('is-playing'));
 audio.addEventListener('volumechange', () => {
@@ -643,12 +783,8 @@ audio.addEventListener('volumechange', () => {
 audio.addEventListener('ended', () => {
   const cur = tracks[currentIdx];
   if (cur?.vibeCat) recordVibeSignal(cur.vibeCat, 4, cur.artist);
-  if (autoNext && tracks.length > currentIdx + 1) {
-    stepFeed(1);
-  } else {
-    audio.currentTime = 0;
-    if (!isMuted) audio.play().catch(() => {});
-  }
+  if (autoNext && tracks.length > currentIdx + 1) stepFeed(1);
+  else { audio.currentTime = 0; if (!isMuted) audio.play().catch(() => {}); }
 });
 audio.addEventListener('timeupdate', () => {
   if (!audio.duration) return;
@@ -667,12 +803,12 @@ feedEl.addEventListener('scroll', () => {
 if (!isMobile) {
   feedEl.addEventListener('wheel', (e) => {
     if (document.querySelector('.sheet-bg.open')) return;
-    if (Math.abs(e.deltaY) < 16) return;
+    if (Math.abs(e.deltaY) < 18) return;
     e.preventDefault();
     if (wheelLock) return;
     wheelLock = true;
     stepFeed(e.deltaY > 0 ? 1 : -1);
-    setTimeout(() => { wheelLock = false; }, 360);
+    setTimeout(() => { wheelLock = false; }, 340);
   }, { passive: false });
 }
 
@@ -695,6 +831,7 @@ window.toggleAutoNext = () => {
   autoNext = !autoNext;
   localStorage.setItem('hangmee_autonext', autoNext ? '1' : '0');
   updateTopToggles();
+  buzz(10);
   showToast(autoNext ? 'Auto-next on' : 'Loop mode on');
 };
 
@@ -718,7 +855,6 @@ window.onCoverErr = (img) => {
 function getPickedGender(groupSel) {
   return normalizeGender(document.querySelector(`${groupSel} .seg-btn.active`)?.dataset.val || 'male');
 }
-
 window.pickGender = (groupSel, el) => {
   document.querySelectorAll(`${groupSel} .seg-btn`).forEach(b => b.classList.remove('active'));
   el.classList.add('active');
@@ -727,7 +863,6 @@ window.pickGender = (groupSel, el) => {
     document.getElementById('ep-avatar-preview').innerHTML = avatarSvg(me.handle, editAvatarSeed, getPickedGender('#ep-gender'));
   }
 };
-
 function refreshSignupAvatar() {
   const handle = cleanHandle(document.getElementById('su-handle')?.value) || 'hangmee';
   const gender = getPickedGender('#su-gender');
@@ -738,9 +873,9 @@ refreshSignupAvatar();
 
 window.shuffleSignupAvatar = () => {
   signupAvatarSeed = (signupAvatarSeed + 1 + Math.floor(Math.random() * 997)) % 100000;
+  buzz(10);
   refreshSignupAvatar();
 };
-
 window.pickVibe = (groupSel, el) => {
   document.querySelectorAll(`${groupSel} .chip`).forEach(c => c.classList.remove('selected'));
   el.classList.add('selected');
@@ -845,7 +980,7 @@ function enterAppSession(userObj, unlockSound = false) {
   localStorage.setItem('hangmee_v2_me', JSON.stringify(me));
   if (userObj.vibeScores) {
     vibeScores = { ...vibeScores, ...userObj.vibeScores };
-    localStorage.setItem('hangmee_vibe_scores', JSON.stringify(vibeScores));
+    localStorage.setItem('hangmee_vibe_scores_v8', JSON.stringify(vibeScores));
   }
   likes = new Set(userObj.likes || safeJson(`hangmee_likes_${me.handle}`, []));
   replays = userObj.replays || safeJson(`hangmee_replays_${me.handle}`, {});
@@ -855,7 +990,7 @@ function enterAppSession(userObj, unlockSound = false) {
   }
 
   renderTopProfileAvatar();
-  reorderMoodBar();
+  renderMoodBar();
   document.getElementById('auth-modal').classList.remove('open');
   if (unlockSound) { isMuted = false; audio.muted = false; updateTopToggles(); }
   startSession();
@@ -871,11 +1006,11 @@ function enterAppSession(userObj, unlockSound = false) {
     };
     if (d.vibeScores) {
       vibeScores = { ...vibeScores, ...d.vibeScores };
-      localStorage.setItem('hangmee_vibe_scores', JSON.stringify(vibeScores));
+      localStorage.setItem('hangmee_vibe_scores_v8', JSON.stringify(vibeScores));
     }
     localStorage.setItem('hangmee_v2_me', JSON.stringify(me));
     renderTopProfileAvatar();
-    reorderMoodBar();
+    renderMoodBar();
     updateRoast();
   }).catch(() => {});
 }
@@ -926,15 +1061,14 @@ function populateProfileForm() {
 window.shuffleEditAvatar = () => {
   if (!me) return;
   editAvatarSeed = (editAvatarSeed + 1 + Math.floor(Math.random() * 997)) % 100000;
+  buzz(10);
   document.getElementById('ep-avatar-preview').innerHTML = avatarSvg(me.handle, editAvatarSeed, getPickedGender('#ep-gender'));
   checkDirty();
 };
-
 function isProfileDirty() {
   if (!me || !profileBaseline) return false;
   return JSON.stringify(getProfileFormState()) !== profileBaseline;
 }
-
 window.checkDirty = () => document.getElementById('unsaved-bar').classList.toggle('show', isProfileDirty());
 window.discardProfileEdits = () => { populateProfileForm(); showToast('Discarded'); };
 window.discardAndCloseProfile = () => {
@@ -991,10 +1125,10 @@ window.logoutUser = () => {
   document.body.classList.remove('is-playing');
   dismissMatchPrompt();
   document.getElementById('new-drop-pill').classList.remove('show');
-  me = null; likes.clear(); replays = {}; matches = []; liveStrangers = [];
+  me = null; likes.clear(); replays = {}; matches = []; liveStrangers = []; crewLinks = [];
   localStorage.removeItem('hangmee_v2_me');
   renderTopProfileAvatar();
-  document.getElementById('match-badge').classList.remove('show');
+  updateCrewBadges();
   document.querySelectorAll('.sheet-bg').forEach(s => s.classList.remove('open'));
   document.getElementById('li-handle').value = ''; document.getElementById('li-pass').value = '';
   switchAuthTab('login');
@@ -1012,7 +1146,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', clearPresence);
 
-// ================= TRUE INFINITE VIRAL + RADIO DISCOVERY ENGINE =================
+// ================= INFINITE VIRAL + DROPS-BLENDED FEED ENGINE =================
 function resetDecks() {
   const recentSet = new Set(recentHistory);
   const freshViral = SPOTIFY_REELS_TOP.filter(([t, a]) => !recentSet.has(songKey(t, a)));
@@ -1030,13 +1164,50 @@ function resetDecks() {
   }
 }
 
+async function fetchCommunityDrops() {
+  try {
+    const snap = await getDocs(query(collection(db, 'tracks'), orderBy('createdAt', 'desc'), limit(25)));
+    const crewSet = getCrewHandles();
+    const list = snap.docs.map(d => {
+      const x = d.data();
+      const art = (x.art || '').replace('500x500', '600x600');
+      const isCrew = crewSet.has(cleanHandle(x.droppedBy));
+      return {
+        ...x, art, docId: d.id,
+        tag: isCrew ? 'CREW DROP' : 'LIVE DROP',
+        isCrewDrop: isCrew, isAlgo: false,
+        vibeCat: VIBE_CATS.includes(x.vibeCat) ? x.vibeCat : 'bollywood'
+      };
+    }).filter(x => x.preview && x.id && !blockedUsers.has(cleanHandle(x.droppedBy)));
+
+    // Put Crew drops first, then newest community drops
+    communityDrops = [...list.filter(d => d.isCrewDrop), ...list.filter(d => !d.isCrewDrop)];
+    dropCursor = 0;
+    return communityDrops;
+  } catch (e) { return []; }
+}
+
+function weaveDropsIntoFeed(items) {
+  if (!communityDrops.length || currentMood !== 'trending') return items;
+  const out = [];
+  for (let i = 0; i < items.length; i++) {
+    out.push(items[i]);
+    // Inject a Crew/Community Drop after every 4th jam on For You!
+    if ((i + 1) % 4 === 0 && dropCursor < communityDrops.length) {
+      const drop = communityDrops[dropCursor++];
+      if (drop && !seenTrackIds.has(drop.id)) out.push(drop);
+    }
+  }
+  return out;
+}
+
 async function startSession() {
   resetDecks();
-  reorderMoodBar();
+  renderMoodBar();
   updateRoast();
   setupObserver();
-  await loadInitialFeed();
   listenFirestore();
+  await loadInitialFeed();
   if (presenceInterval) clearInterval(presenceInterval);
   presenceInterval = setInterval(() => {
     if (!document.hidden && tracks[currentIdx]) updatePresence(tracks[currentIdx]);
@@ -1064,12 +1235,12 @@ function mapTrackObj(t, source = 'viral', vibeCat = 'indie', tag = '', isAlgo = 
     art: rawArt.replace('100x100bb', '600x600bb').replace('100x100', '600x600'),
     artSmall: rawArt, preview: t.previewUrl, trackViewUrl: t.trackViewUrl || '',
     releaseDate: t.releaseDate || '', ageDays: age, droppedBy: source, vibeCat,
-    tag: tag || (age <= 180 ? 'NEW' : ''), isAlgo, likesCount: 0, replaysCount: 0
+    tag: tag || (age <= 180 ? 'NEW' : ''), isAlgo, isCrewDrop: false, likesCount: 0, replaysCount: 0
   };
 }
 
 async function fetchExactViralSong([title, artist], vibeCat, tag = 'VIRAL REEL', isAlgo = false) {
-  const country = vibeCat === 'global' ? 'US' : 'IN';
+  const country = ['global', 'rnb', 'hype'].includes(vibeCat) ? 'US' : 'IN';
   const d = await fetchJson(`https://itunes.apple.com/search?term=${encodeURIComponent(`${title} ${artist}`)}&country=${country}&media=music&entity=song&limit=6`);
   const list = (d?.results || []).filter(r => r.previewUrl && isCleanTrack(r.trackName, r.artistName, r.primaryGenreName));
   if (!list.length) return null;
@@ -1082,19 +1253,19 @@ async function fetchExactViralSong([title, artist], vibeCat, tag = 'VIRAL REEL',
   return mapTrackObj(best, vibeCat === 'global' ? 'global' : 'viral', vibeCat, tag, isAlgo);
 }
 
-// Endless Artist-Radio Discovery (pulls deep catalog tracks for infinite scrolling!)
+// Accurate genre-locked artist radio (no Bollywood tracks tagged as Indie!)
 async function fetchArtistRadioBatch(vibeCat, artistCount = 3, isAlgo = false) {
-  const country = vibeCat === 'global' ? 'US' : 'IN';
+  const country = ['global', 'rnb'].includes(vibeCat) ? 'US' : 'IN';
   const roster = RADIO_ARTISTS[vibeCat] || RADIO_ARTISTS.indie;
+  const catLiked = likedArtistsByCat[vibeCat] || [];
   const chosen = [];
 
-  // Mix in user's liked artists on For You
-  if (isAlgo && likedArtists.length && Math.random() < 0.6) {
-    chosen.push(likedArtists[Math.floor(Math.random() * likedArtists.length)]);
+  if (isAlgo && catLiked.length && Math.random() < 0.55) {
+    chosen.push(catLiked[Math.floor(Math.random() * catLiked.length)]);
   }
   while (chosen.length < artistCount) {
-    const idx = radioCursors[vibeCat] % roster.length;
-    radioCursors[vibeCat]++;
+    const idx = (radioCursors[vibeCat] || 0) % roster.length;
+    radioCursors[vibeCat] = idx + 1;
     const a = roster[idx];
     if (!chosen.includes(a)) chosen.push(a);
   }
@@ -1131,31 +1302,29 @@ async function fetchCleanLiveCharts(country = 'in', count = 50, vibeCat = 'bolly
     if (!id || !preview) continue;
 
     const age = daysSince(rel);
-    const inferredCat = /hip-hop|rap|punjabi/i.test(genre) ? 'punjabi' : (country !== 'in' ? 'global' : vibeCat);
+    const inferredCat = /hip-hop|rap/i.test(genre) ? (country === 'in' ? 'dhh' : 'hype') : (country !== 'in' ? 'global' : vibeCat);
     out.push({
       id: String(id), title, artist,
       art: rawImg.replace(/\d+x\d+bb/, '600x600bb'),
       artSmall: rawImg, preview, trackViewUrl: pageLink?.attributes?.href || '',
       releaseDate: rel, ageDays: age, droppedBy: 'charts', vibeCat: inferredCat,
-      tag: age <= 180 ? 'NEW CHART' : 'TOP CHART', isAlgo: false, likesCount: 0, replaysCount: 0
+      tag: age <= 180 ? 'NEW CHART' : 'TOP CHART', isAlgo: false, isCrewDrop: false, likesCount: 0, replaysCount: 0
     });
   }
   return out;
 }
 
-// Curated Viral Batch (for opening cards)
 async function fetchOpeningViralBatch(moodRef, count = 6) {
   if (moodRef === 'trending') {
     const topVibe = getTopVibeCat();
     const picks = [];
-    // 4 guaranteed Spotify/Reels viral tracks + 2 tailored specifically to user's top vibe
     for (let i = 0; i < 4 && viralCursor < viralDeck.length; i++) {
       const [t, a, cat] = viralDeck[viralCursor++];
       picks.push(fetchExactViralSong([t, a], cat, 'VIRAL REEL', false));
     }
     const vibePool = shuffledPools[topVibe] || VIRAL_POOLS[topVibe];
     for (let i = 0; i < 2; i++) {
-      if (poolCursors[topVibe] >= vibePool.length) poolCursors[topVibe] = 0;
+      if ((poolCursors[topVibe] || 0) >= vibePool.length) poolCursors[topVibe] = 0;
       const pair = vibePool[poolCursors[topVibe]++];
       picks.push(fetchExactViralSong(pair, topVibe, `FOR YOUR ${VIBE_LABELS[topVibe].toUpperCase()} VIBE`, true));
     }
@@ -1166,22 +1335,22 @@ async function fetchOpeningViralBatch(moodRef, count = 6) {
   const pool = shuffledPools[moodRef] || VIRAL_POOLS[moodRef] || [];
   const picks = [];
   for (let i = 0; i < count && pool.length; i++) {
-    if (poolCursors[moodRef] >= pool.length) poolCursors[moodRef] = 0;
-    picks.push(fetchExactViralSong(pool[poolCursors[moodRef]++], moodRef, 'VIRAL REEL', false));
+    if ((poolCursors[moodRef] || 0) >= pool.length) poolCursors[moodRef] = 0;
+    picks.push(fetchExactViralSong(pool[poolCursors[moodRef]++], moodRef, VIBE_LABELS[moodRef].toUpperCase(), false));
   }
   const res = await Promise.all(picks);
   return diversifyTracks(res.filter(Boolean), 2);
 }
 
 function readCache(mood) {
-  const raw = safeJson(`hangmee_v7_cache_${mood}`, null);
+  const raw = safeJson(`hangmee_v8_cache_${mood}`, null);
   if (!raw || (Date.now() - raw.ts) > CACHE_TTL_MS) return [];
   return raw.items || [];
 }
 function writeCache(mood, items) {
   try {
     if (!items.length) return;
-    localStorage.setItem(`hangmee_v7_cache_${mood}`, JSON.stringify({ ts: Date.now(), items: items.slice(0, 16) }));
+    localStorage.setItem(`hangmee_v8_cache_${mood}`, JSON.stringify({ ts: Date.now(), items: items.slice(0, 16) }));
   } catch (e) {}
 }
 
@@ -1201,6 +1370,7 @@ async function loadInitialFeed() {
   const moodAtStart = currentMood;
   const feed = document.getElementById('feed');
   tracks = []; seenTrackIds.clear(); seenSongKeys.clear(); currentIdx = -1;
+  consecutiveFastSkips = 0;
   dismissMatchPrompt();
   resetFeedScrollTop();
 
@@ -1233,42 +1403,36 @@ async function loadInitialFeed() {
 
   if (moodAtStart === 'drops') {
     document.getElementById('new-drop-pill').classList.remove('show');
-    try {
-      const snap = await getDocs(query(collection(db, 'tracks'), orderBy('createdAt', 'desc'), limit(25)));
-      if (mySeq !== loadSeq) return;
-      const drops = snap.docs.map(d => {
-        const x = d.data();
-        const art = (x.art || '').replace('500x500', '600x600');
-        return { ...x, art, docId: d.id, tag: 'DROP', isAlgo: false, vibeCat: x.vibeCat || 'bollywood' };
-      }).filter(x => x.preview && x.id);
-      feed.innerHTML = '';
-      if (!drops.length) {
-        feed.innerHTML = `<section class="slide in-view"><div class="skeleton-card" style="justify-content:center; align-items:center; text-align:center; color:var(--muted); font-size:13px;">Abhi koi drop nahi hai. Neeche Drop se add kar.</div></section>`;
-        return;
-      }
-      appendTracks(drops);
-      resetFeedScrollTop();
-      activateSlide(0);
-    } catch (e) {
-      feed.innerHTML = `<section class="slide in-view"><div class="skeleton-card" style="justify-content:center; align-items:center; gap:12px;"><span class="sub-muted">Drops load nahi hue.</span><button class="glass-pill solid" style="padding:8px 16px;" onclick="retryLoad()">Retry</button></div></section>`;
+    const drops = await fetchCommunityDrops();
+    if (mySeq !== loadSeq) return;
+    feed.innerHTML = '';
+    if (!drops.length) {
+      feed.innerHTML = `<section class="slide in-view"><div class="skeleton-card" style="justify-content:center; align-items:center; text-align:center; color:var(--muted); font-size:13px;">Abhi koi drop nahi hai. Neeche Drop se add kar.</div></section>`;
+      return;
     }
+    appendTracks(drops);
+    resetFeedScrollTop();
+    activateSlide(0);
     return;
   }
 
-  // Opening load: Guaranteed Reels/Spotify viral hits + live radio/charts
   const topCat = moodAtStart === 'trending' ? getTopVibeCat() : moodAtStart;
-  const [openingViral, radioBatch] = await Promise.all([
+  const jobs = [
     fetchOpeningViralBatch(moodAtStart, 6),
     fetchArtistRadioBatch(topCat, 3, moodAtStart === 'trending')
-  ]);
+  ];
+  if (moodAtStart === 'trending') jobs.push(fetchCommunityDrops());
 
-  const combined = diversifyTracks([...openingViral, ...radioBatch], 2);
-
+  const [openingViral, radioBatch] = await Promise.all(jobs);
   if (mySeq !== loadSeq) return;
-  if (combined.length) {
-    writeCache(moodAtStart, combined);
+
+  const merged = diversifyTracks([...openingViral, ...radioBatch], 2);
+  const finalBatch = weaveDropsIntoFeed(merged);
+
+  if (finalBatch.length) {
+    writeCache(moodAtStart, merged);
     if (!hasContent) feed.innerHTML = '';
-    appendTracks(combined);
+    appendTracks(finalBatch);
     if (currentIdx === -1 && tracks.length) {
       resetFeedScrollTop();
       activateSlide(0);
@@ -1278,7 +1442,6 @@ async function loadInitialFeed() {
   }
 }
 
-// Truly Endless Infinite Loader (curated -> vibe-weighted artist radio -> multi-country charts)
 async function loadMoreTracks(boostCat = null) {
   if (isLoadingMore || currentMood === 'drops') return;
   isLoadingMore = true;
@@ -1287,13 +1450,13 @@ async function loadMoreTracks(boostCat = null) {
   try {
     let batch = [];
     if (moodAtStart === 'trending') {
-      const targetCat = boostCat || getWeightedVibeOrder()[0];
-      const secondCat = getWeightedVibeOrder()[1];
+      const order = getWeightedVibeOrder();
+      const targetCat = boostCat || order[0];
+      const secondCat = order.find(c => c !== targetCat) || order[1];
       const jobs = [
         fetchArtistRadioBatch(targetCat, 3, true),
         fetchArtistRadioBatch(secondCat, 2, true)
       ];
-      // Also sprinkle remaining curated viral hits or multi-country live charts
       if (viralCursor < viralDeck.length) {
         const [t, a, c] = viralDeck[viralCursor++];
         jobs.push(fetchExactViralSong([t, a], c, 'VIRAL REEL', false).then(x => (x ? [x] : [])));
@@ -1302,13 +1465,13 @@ async function loadMoreTracks(boostCat = null) {
         jobs.push(fetchCleanLiveCharts(cc, 25, targetCat).then(arr => shuffle(arr).slice(0, 4)));
       }
       const res = await Promise.all(jobs);
-      batch = diversifyTracks(res.flat(), 2);
+      batch = weaveDropsIntoFeed(diversifyTracks(res.flat(), 2));
     } else {
       const jobs = [fetchArtistRadioBatch(moodAtStart, 3, false)];
       if (moodAtStart === 'global') {
         const cc = ['us', 'gb', 'au', 'ca'][chartCountryIdx++ % 4];
         jobs.push(fetchCleanLiveCharts(cc, 25, 'global').then(arr => shuffle(arr).slice(0, 4)));
-      } else if (poolCursors[moodAtStart] < (shuffledPools[moodAtStart]?.length || 0)) {
+      } else if ((poolCursors[moodAtStart] || 0) < (shuffledPools[moodAtStart]?.length || 0)) {
         jobs.push(fetchOpeningViralBatch(moodAtStart, 3));
       }
       const res = await Promise.all(jobs);
@@ -1316,9 +1479,8 @@ async function loadMoreTracks(boostCat = null) {
     }
 
     if (mySeq !== loadSeq) return;
-    let added = appendTracks(batch);
+    const added = appendTracks(batch);
     if (added === 0) {
-      // If user has scrolled through 100+ unique tracks, reset dedupe so feed stays truly infinite
       seenSongKeys.clear();
       seenTrackIds.clear();
       appendTracks(batch);
@@ -1346,9 +1508,11 @@ function appendTracks(newItems) {
     const isLiked = likes.has(t.id);
     const likeCnt = Math.max(t.likesCount || 0, isLiked ? 1 : 0);
     const repCnt = Math.max(t.replaysCount || 0, replays[t.id] || 0);
-    const isRealDrop = t.droppedBy && !['viral', 'global', 'charts', 'shared', 'hangmee', 'radio'].includes(t.droppedBy);
+    const dropHandle = cleanHandle(t.droppedBy);
+    const isRealDrop = dropHandle && !['viral', 'global', 'charts', 'shared', 'hangmee', 'radio'].includes(dropHandle);
     const monogram = (t.title || 'H').slice(0, 1).toUpperCase();
     const coverUrl = (t.art || t.artSmall || '').replace('500x500', '600x600');
+    const tagClass = t.isCrewDrop ? 'crew' : (t.isAlgo ? 'algo' : '');
 
     sec.innerHTML = `
       <div class="reel-card" onclick="handleCardTap(event, ${idx})">
@@ -1360,7 +1524,7 @@ function appendTracks(newItems) {
         <div class="big-heart" id="bheart-${idx}">${bigHeartSvg}</div>
         <div class="tap-flash" id="flash-${idx}"></div>
 
-        ${t.tag ? `<div class="card-top"><span class="tag-pill ${t.isAlgo ? 'algo' : ''}">${esc(t.tag)}</span></div>` : ''}
+        ${t.tag ? `<div class="card-top"><span class="tag-pill ${tagClass}">${esc(t.tag)}</span></div>` : ''}
 
         <div class="card-meta">
           <div class="meta-text">
@@ -1371,7 +1535,7 @@ function appendTracks(newItems) {
             <div class="track-artist">${esc(t.artist)}</div>
 
             <div class="meta-foot">
-              ${isRealDrop ? `<span class="dropped-pill">!${esc(cleanHandle(t.droppedBy))}</span>` : ''}
+              ${isRealDrop ? `<button class="dropped-pill" onclick="openHandleProfile(event, '${esc(dropHandle)}')">!${esc(dropHandle)}</button>` : ''}
               <button class="full-btn" onclick="openFullSong(event, ${idx})"><span>Full song</span>${extArrowSvg}</button>
             </div>
             <div class="note-teaser" id="teaser-${idx}" onclick="openComments(event, ${idx})" style="display:none;"></div>
@@ -1413,21 +1577,33 @@ function appendTracks(newItems) {
 window.selectMood = async (mood, btn) => {
   if (mood === currentMood) { resetFeedScrollTop(); return; }
   if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
-  if (VIBE_CATS.includes(mood)) recordVibeSignal(mood, 3);
-  document.querySelectorAll('.mood-pill').forEach(p => p.classList.remove('active'));
-  btn.classList.add('active');
-  btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   currentMood = mood;
+  if (VIBE_CATS.includes(mood)) recordVibeSignal(mood, 3);
+  else renderMoodBar();
+  const activeBtn = document.querySelector(`.mood-pill[data-mood="${mood}"]`);
+  activeBtn?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   await loadInitialFeed();
   resetFeedScrollTop();
 };
 
 function activateSlide(idx) {
+  // Real-time Scroll Pattern Analysis
   if (currentIdx >= 0 && tracks[currentIdx] && slideStartTime > 0) {
     const secs = (Date.now() - slideStartTime) / 1000;
     const prev = tracks[currentIdx];
-    if (secs < 2.5) recordVibeSignal(prev.vibeCat, -2);
-    else if (secs >= 8) recordVibeSignal(prev.vibeCat, 3, prev.artist);
+    if (secs < 2.5) {
+      consecutiveFastSkips++;
+      recordVibeSignal(prev.vibeCat, -2);
+      // Fast-skip pivot: fetch fresh jams from a different top vibe!
+      if (consecutiveFastSkips >= 2 && currentMood === 'trending' && !isLoadingMore) {
+        consecutiveFastSkips = 0;
+        const alt = getRankedVibes().find(c => c !== prev.vibeCat) || getTopVibeCat();
+        loadMoreTracks(alt);
+      }
+    } else {
+      consecutiveFastSkips = 0;
+      if (secs >= 8) recordVibeSignal(prev.vibeCat, 3, prev.artist);
+    }
   }
 
   const t = tracks[idx];
@@ -1439,8 +1615,8 @@ function activateSlide(idx) {
   playedTrackIds.add(t.id);
   dismissMatchPrompt();
 
-  const bgUrl = (t.artSmall || t.art || '').replace(/"/g, '');
-  document.getElementById('ambient-bg').style.backgroundImage = bgUrl ? `url("${bgUrl}")` : 'none';
+  // Crossfade vivid full-bleed cover blur (fast 100x100 thumbnail = instant & lag-free)
+  setAmbientCover(t.artSmall || t.art || '');
   document.querySelectorAll('.slide.playing').forEach(s => s.classList.remove('playing'));
 
   const k = songKey(t.title, t.artist);
@@ -1547,22 +1723,10 @@ function updatePresence(t) {
   }, { merge: true }).catch(() => {});
 }
 
-function getUnreadCount() {
-  return matches.filter(m =>
-    m.lastMsgAt && m.lastSender && m.lastSender !== me?.handle && m.lastMsgAt > (lastReadMap[m.roomId] || 0)
-  ).length;
-}
-
-function updateRadarBadge() {
-  const unread = getUnreadCount();
-  const b = document.getElementById('match-badge');
-  b.textContent = unread > 0 ? unread : '';
-  b.classList.toggle('show', unread > 0);
-}
-
 function listenFirestore() {
   unsubs.forEach(u => { try { u(); } catch (e) {} }); unsubs = [];
 
+  // Live Drops
   let dropsReady = false;
   const knownDropIds = new Set();
   try {
@@ -1586,6 +1750,7 @@ function listenFirestore() {
     }));
   } catch (e) {}
 
+  // Matches / Chats
   try {
     unsubs.push(onSnapshot(query(collection(db, 'matches'), where('users', 'array-contains', me.handle)), (snap) => {
       const raw = snap.docs.map(d => ({ id: d.id, ...d.data() }))
@@ -1601,11 +1766,27 @@ function listenFirestore() {
         if (!byUser.has(otherId)) byUser.set(otherId, m);
       }
       matches = [...byUser.values()];
-      updateRadarBadge();
-      if (document.getElementById('radar-sheet').classList.contains('open')) renderRadar();
+      updateCrewBadges();
+      if (document.getElementById('crew-sheet').classList.contains('open')) renderCrewSheet();
     }));
   } catch (e) {}
 
+  // Crew & Pings (Gen-Z Friends!)
+  try {
+    unsubs.push(onSnapshot(query(collection(db, 'crew_links'), where('users', 'array-contains', me.handle)), (snap) => {
+      crewLinks = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .filter(l => {
+          const otherId = (l.users || []).find(u => u !== me.handle);
+          return otherId && !blockedUsers.has(otherId);
+        })
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      updateCrewBadges();
+      updateRoast();
+      if (document.getElementById('crew-sheet').classList.contains('open')) renderCrewSheet();
+    }));
+  } catch (e) {}
+
+  // Active Live Strangers
   try {
     unsubs.push(onSnapshot(query(collection(db, 'presence'), limit(35)), (snap) => {
       const cutoff = Date.now() - PRESENCE_TTL_MS;
@@ -1615,7 +1796,7 @@ function listenFirestore() {
           const diff = computeCandidatePriority(b) - computeCandidatePriority(a);
           return diff !== 0 ? diff : (b.updatedAt || 0) - (a.updatedAt || 0);
         });
-      if (document.getElementById('radar-sheet').classList.contains('open')) renderRadar();
+      if (document.getElementById('crew-sheet').classList.contains('open')) renderCrewSheet();
     }));
   } catch (e) {}
 }
@@ -1626,6 +1807,148 @@ window.jumpToTopDrop = () => {
   if (dropPill) selectMood('drops', dropPill);
 };
 
+// ================= MINI USER PROFILE + PING / LOCK IN SYSTEM =================
+window.openHandleProfile = async (e, handle) => {
+  if (e?.stopPropagation) e.stopPropagation();
+  const clean = cleanHandle(handle);
+  if (!clean || !me) return;
+  if (clean === me.handle) { openProfileSheet(); return; }
+
+  try {
+    const snap = await getDoc(doc(db, 'users', clean));
+    if (snap.exists()) {
+      openUserSheet(snap.data());
+    } else {
+      openUserSheet({ handle: clean, name: clean, city: 'India', gender: 'male', vibe: '#LateNight', topVibe: 'indie', avatarSeed: 0 });
+    }
+  } catch (err) {
+    showToast('Profile load nahi hua');
+  }
+};
+
+function openUserSheet(u) {
+  if (!u?.handle || !me) return;
+  viewedUser = u;
+  const h = cleanHandle(u.handle);
+  const topV = VIBE_LABELS[u.topVibe] || normalizeVibe(u.vibe).replace('#', '');
+  const compat = computeMatchPercent(h, u.vibe, u.topVibe, u.gender, 'profile');
+
+  document.getElementById('us-avatar').innerHTML = avatarSvg(h, u.avatarSeed || 0, u.gender || 'male');
+  document.getElementById('us-handle').textContent = `!${h}`;
+  document.getElementById('us-meta').textContent = `${u.name || h} · ${u.city || 'India'}`;
+  document.getElementById('us-vibe').textContent = `${topV.toUpperCase()} VIBE`;
+  document.getElementById('us-compat').textContent = `${compat}% MATCH`;
+  document.getElementById('us-bio').textContent = u.bio || '';
+
+  const link = getCrewLinkWith(h);
+  const btn = document.getElementById('us-ping-btn');
+  if (link?.status === 'locked') {
+    btn.textContent = 'Locked In ✓';
+  } else if (link?.status === 'pending' && link.to === me.handle) {
+    btn.textContent = 'Accept Ping';
+  } else if (link?.status === 'pending' && link.from === me.handle) {
+    btn.textContent = 'Pinged · Cancel';
+  } else {
+    btn.textContent = '+ Ping Crew';
+  }
+
+  document.getElementById('user-sheet').classList.add('open');
+}
+
+window.triggerUserPing = async () => {
+  if (!viewedUser?.handle || !me) return;
+  const otherHandle = cleanHandle(viewedUser.handle);
+  const link = getCrewLinkWith(otherHandle);
+  const linkId = [me.handle, otherHandle].sort().join('_');
+  buzz(14);
+
+  try {
+    if (link?.status === 'locked') {
+      await deleteDoc(doc(db, 'crew_links', linkId));
+      showToast(`Removed !${otherHandle} from Crew`);
+    } else if (link?.status === 'pending' && link.to === me.handle) {
+      await updateDoc(doc(db, 'crew_links', linkId), { status: 'locked', updatedAt: Date.now() });
+      showToast(`Locked in with !${otherHandle}`);
+    } else if (link?.status === 'pending' && link.from === me.handle) {
+      await deleteDoc(doc(db, 'crew_links', linkId));
+      showToast('Ping cancelled');
+    } else {
+      await setDoc(doc(db, 'crew_links', linkId), {
+        users: [me.handle, otherHandle],
+        from: me.handle,
+        to: otherHandle,
+        status: 'pending',
+        handles: { [me.handle]: me.handle, [otherHandle]: otherHandle },
+        names: { [me.handle]: me.name, [otherHandle]: viewedUser.name || otherHandle },
+        cities: { [me.handle]: me.city, [otherHandle]: viewedUser.city || 'India' },
+        genders: { [me.handle]: normalizeGender(me.gender), [otherHandle]: normalizeGender(viewedUser.gender) },
+        vibes: { [me.handle]: me.vibe, [otherHandle]: viewedUser.vibe || '#LateNight' },
+        topVibes: { [me.handle]: getTopVibeCat(), [otherHandle]: viewedUser.topVibe || 'indie' },
+        avatarSeeds: { [me.handle]: me.avatarSeed || 0, [otherHandle]: Number(viewedUser.avatarSeed || 0) },
+        updatedAt: Date.now()
+      }, { merge: true });
+      showToast(`Pinged !${otherHandle} to join Crew`);
+    }
+    document.getElementById('user-sheet').classList.remove('open');
+  } catch (e) {
+    showToast('Action fail hua');
+  }
+};
+
+window.triggerUserChat = () => {
+  if (!viewedUser?.handle || !me) return;
+  document.getElementById('user-sheet').classList.remove('open');
+  const curTrack = tracks[currentIdx];
+  createOrOpenMatch(viewedUser, curTrack?.id || 'crew', curTrack?.title || 'Vibe Chat', true);
+};
+
+window.acceptCrewPing = async (linkId, otherHandle) => {
+  buzz(16);
+  try {
+    await updateDoc(doc(db, 'crew_links', linkId), { status: 'locked', updatedAt: Date.now() });
+    showToast(`Locked in with !${otherHandle}`);
+  } catch (e) { showToast('Accept fail hua'); }
+};
+
+window.declineCrewPing = async (linkId) => {
+  try {
+    await deleteDoc(doc(db, 'crew_links', linkId));
+    showToast('Ping dismissed');
+  } catch (e) {}
+};
+
+window.searchHandle = async () => {
+  const raw = document.getElementById('crew-search-input').value;
+  const h = cleanHandle(raw);
+  const box = document.getElementById('crew-search-res');
+  if (h.length < 3) { box.innerHTML = '<div class="sub-muted">Min 3 chars daal (jaise !nixay)</div>'; return; }
+  if (h === me?.handle) { box.innerHTML = '<div class="sub-muted">Ye tera hi !handle hai.</div>'; return; }
+
+  box.innerHTML = '<div class="sub-muted">Searching...</div>';
+  try {
+    const snap = await getDoc(doc(db, 'users', h));
+    if (!snap.exists()) { box.innerHTML = `<div class="sub-muted">!${esc(h)} nahi mila.</div>`; return; }
+    const u = snap.data();
+    window._foundUser = u;
+    const link = getCrewLinkWith(h);
+    const chipLabel = link?.status === 'locked' ? 'Locked In' : (link?.status === 'pending' ? 'Pending' : '+ Ping');
+    const chipCls = link?.status === 'locked' ? 'locked' : 'primary';
+    box.innerHTML = `
+      <div class="row-card clickable" onclick="openFoundUser()">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <div class="avatar sm">${avatarSvg(u.handle, u.avatarSeed || 0, u.gender || 'male')}</div>
+          <div class="minw0">
+            <div class="mono ellipsis" style="font-size:13px; font-weight:700;">!${esc(u.handle)}</div>
+            <div class="sub-muted ellipsis">${esc(u.name || u.handle)} · ${esc(u.city || 'India')}</div>
+          </div>
+        </div>
+        <span class="action-chip ${chipCls}">${chipLabel}</span>
+      </div>
+    `;
+  } catch (e) { box.innerHTML = '<div class="sub-muted">Search error.</div>'; }
+};
+window.openFoundUser = () => { if (window._foundUser) openUserSheet(window._foundUser); };
+
 // ================= TAP, DOUBLE-TAP, PLAYBACK =================
 function flashCenterIcon(idx, playing) {
   const el = document.getElementById(`flash-${idx}`);
@@ -1635,17 +1958,16 @@ function flashCenterIcon(idx, playing) {
   clearTimeout(el._t);
   el._t = setTimeout(() => el.classList.remove('show'), 360);
 }
-
 function popBigHeart(idx) {
   const h = document.getElementById(`bheart-${idx}`);
   if (!h) return;
   h.classList.remove('pop'); void h.offsetWidth; h.classList.add('pop');
 }
-
 window.handleCardTap = (e, idx) => {
   if (tapTimer) {
     clearTimeout(tapTimer);
     tapTimer = null;
+    buzz(16);
     popBigHeart(idx);
     const t = tracks[idx];
     if (t && !likes.has(t.id)) likeTrack(e, idx, true);
@@ -1653,10 +1975,9 @@ window.handleCardTap = (e, idx) => {
     tapTimer = setTimeout(() => {
       tapTimer = null;
       togglePlay(idx);
-    }, 300);
+    }, 280);
   }
 };
-
 window.togglePlay = (idx = currentIdx) => {
   const slide = document.querySelector(`.slide[data-idx="${idx}"]`);
   if (isMuted) {
@@ -1670,14 +1991,12 @@ window.togglePlay = (idx = currentIdx) => {
     audio.pause(); slide?.classList.remove('playing'); flashCenterIcon(idx, false);
   }
 };
-
 window.toggleMute = () => {
   isMuted = !isMuted; audio.muted = isMuted; updateTopToggles();
   const slide = document.querySelector(`.slide[data-idx="${currentIdx}"]`);
   if (!isMuted) audio.play().then(() => slide?.classList.add('playing')).catch(() => {});
   else slide?.classList.remove('playing');
 };
-
 window.seekAudio = (e) => {
   e.stopPropagation();
   if (!audio.duration) return;
@@ -1707,6 +2026,7 @@ window.likeTrack = async (e, idx, forceLike = false) => {
     if (cntEl) cntEl.textContent = next > 0 ? next : '';
     if (cur > 0) setDoc(doc(db, 'jams_stats', t.id), { likes: increment(-1) }, { merge: true }).catch(() => {});
   } else {
+    buzz(14);
     likes.add(t.id); btn?.classList.add('liked');
     if (cntEl) cntEl.textContent = cur + 1;
     if (t.vibeCat) recordVibeSignal(t.vibeCat, 6, t.artist);
@@ -1721,6 +2041,7 @@ window.replayTrack = async (e, idx) => {
   e.stopPropagation();
   const t = tracks[idx];
   if (!t || !me) return;
+  buzz(12);
   const btn = document.getElementById(`rep-btn-${idx}`);
   const cntEl = document.getElementById(`rep-cnt-${idx}`);
   const cur = Number(cntEl?.textContent || 0);
@@ -1776,7 +2097,6 @@ window.acceptMatchPrompt = () => {
   dismissMatchPrompt();
   createOrOpenMatch(other, trackId, trackTitle, true);
 };
-
 window.dismissMatchPrompt = () => {
   pendingMatchCandidate = null;
   clearTimeout(matchPromptTimer);
@@ -1784,7 +2104,7 @@ window.dismissMatchPrompt = () => {
 };
 
 async function createOrOpenMatch(other, trackId, trackTitle, openNow = false) {
-  const otherHandle = other?.handle;
+  const otherHandle = cleanHandle(other?.handle);
   if (!otherHandle || otherHandle === me.handle || LEGACY_UID.test(otherHandle) || blockedUsers.has(otherHandle)) return;
   const existing = matches.find(m => (m.users || []).includes(otherHandle));
   const roomId = existing ? existing.roomId : [me.handle, otherHandle].sort().join('_');
@@ -1803,7 +2123,7 @@ async function createOrOpenMatch(other, trackId, trackTitle, openNow = false) {
   if (openNow) openChatObj(matchObj);
 }
 
-// ================= VIBE NOTES, RADAR, BLIND CHAT =================
+// ================= VIBE NOTES, CREW SHEET & BLIND CHAT =================
 window.openComments = (e, idx) => {
   e.stopPropagation();
   const t = tracks[idx];
@@ -1836,7 +2156,7 @@ window.openComments = (e, idx) => {
           const nh = n.handle || cleanHandle(n.userName) || 'user';
           const isMe = (n.handle || n.userId) === me?.handle;
           return `
-            <div class="row-card ${!isMe ? 'clickable' : ''}" onclick="${!isMe ? `connectFromNote(${i})` : ''}">
+            <div class="row-card ${!isMe ? 'clickable' : ''}" onclick="${!isMe ? `openHandleProfile(event, '${esc(nh)}')` : ''}">
               <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
                 <div class="avatar sm">${avatarSvg(nh, n.avatarSeed || 0, n.gender || 'male')}</div>
                 <div class="minw0">
@@ -1844,20 +2164,13 @@ window.openComments = (e, idx) => {
                   <div style="font-size:13px; color:rgba(255,255,255,0.92); margin-top:2px;">${esc(n.text)}</div>
                 </div>
               </div>
-              ${!isMe ? '<span style="font-size:10.5px; font-weight:700; padding:5px 9px; border-radius:999px; background:rgba(255,255,255,0.12); flex-shrink:0;">Chat</span>' : ''}
+              ${!isMe ? '<span class="action-chip">Vibe</span>' : ''}
             </div>
           `;
         }).join('')
       : '<div style="text-align:center; color:var(--muted); font-size:12.5px; margin:auto 0;">No notes yet. Drop the first one.</div>';
     box.scrollTop = box.scrollHeight;
   });
-};
-
-window.connectFromNote = (i) => {
-  const n = window._lastNotes?.[i];
-  if (!n || !activeCommentTrack?.track || !me || !n.handle) return;
-  const t = activeCommentTrack.track;
-  createOrOpenMatch(n, t.id, t.title, true);
 };
 
 window.postComment = async () => {
@@ -1876,11 +2189,14 @@ window.postComment = async () => {
   } catch (e) { showToast('Post fail hua'); }
 };
 
-function renderRadar() {
+function renderCrewSheet() {
+  const crewSet = getCrewHandles();
+
+  // 1. Live Radar Strip
   const strip = document.getElementById('live-strangers');
   strip.innerHTML = liveStrangers.length
     ? liveStrangers.map((u, idx) => `
-        <div class="stranger-node" onclick="connectStranger(${idx})">
+        <div class="stranger-node" onclick="inspectStranger(${idx})">
           <div class="note-bubble">${esc(u.trackTitle || 'Jamming')}</div>
           <div class="ring-avatar"><div class="ring-inner">${avatarSvg(u.handle, u.avatarSeed || 0, u.gender || 'male')}</div></div>
           <div class="mono ellipsis" style="font-size:11px; font-weight:700; max-width:78px;">!${esc(u.handle)}</div>
@@ -1888,21 +2204,23 @@ function renderRadar() {
       `).join('')
     : '<div class="sub-muted" style="padding:4px 0;">Koi aur active nahi hai abhi.</div>';
 
-  const box = document.getElementById('matches-list');
-  box.innerHTML = matches.length
+  // 2. Chats List
+  const chatBox = document.getElementById('matches-list');
+  chatBox.innerHTML = matches.length
     ? matches.map((m, idx) => {
         const otherId = m.users.find(u => u !== me.handle);
         const otherHandle = m.handles?.[otherId] || otherId;
         const otherCity = m.cities?.[otherId] || 'India';
         const otherSeed = m.avatarSeeds?.[otherId] || 0;
         const otherGender = m.genders?.[otherId] || 'male';
+        const isLockedCrew = crewSet.has(otherId);
         const isUnread = m.lastMsgAt && m.lastSender !== me.handle && m.lastMsgAt > (lastReadMap[m.roomId] || 0);
         const subLine = m.lastMsg ? m.lastMsg : `"${m.trackTitle}"`;
         const timeStr = m.lastMsgAt ? formatTime(m.lastMsgAt) : '';
         return `
           <div class="row-card clickable" onclick="openChat(${idx})">
             <div style="display:flex; align-items:center; gap:11px; min-width:0; flex:1;">
-              <div class="avatar blurred">${avatarSvg(otherHandle, otherSeed, otherGender)}</div>
+              <div class="avatar ${isLockedCrew ? '' : 'blurred'}">${avatarSvg(otherHandle, otherSeed, otherGender)}</div>
               <div class="minw0">
                 <div class="mono ellipsis" style="font-size:13px; font-weight:700;">!${esc(otherHandle)} <span style="font-family:inherit; font-weight:500; color:var(--muted);">· ${esc(otherCity)}</span></div>
                 <div class="sub-muted ellipsis" style="margin-top:2px;">${esc(subLine)}</div>
@@ -1915,21 +2233,83 @@ function renderRadar() {
           </div>
         `;
       }).join('')
-    : '<div class="row-card sub-muted">Like/Replay karo ya active user pe tap karo chat start karne ke liye.</div>';
+    : '<div class="row-card sub-muted">Like/Replay karo ya Radar pe kisi ko tap karke vibe start kar.</div>';
+
+  // 3. Incoming Pings + Locked In Crew
+  const pings = getIncomingPings();
+  const pingsSec = document.getElementById('pings-section');
+  const pingsBox = document.getElementById('pings-list');
+  if (pings.length) {
+    pingsSec.style.display = 'block';
+    pingsBox.innerHTML = pings.map(p => {
+      const h = p.from;
+      const city = p.cities?.[h] || 'India';
+      const seed = p.avatarSeeds?.[h] || 0;
+      const g = p.genders?.[h] || 'male';
+      return `
+        <div class="row-card">
+          <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1; cursor:pointer;" onclick="openHandleProfile(event, '${esc(h)}')">
+            <div class="avatar sm">${avatarSvg(h, seed, g)}</div>
+            <div class="minw0">
+              <div class="mono ellipsis" style="font-size:12.5px; font-weight:700;">!${esc(h)}</div>
+              <div class="sub-muted ellipsis">${esc(city)} · wants to lock in</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; flex-shrink:0;">
+            <button class="action-chip primary" onclick="acceptCrewPing('${esc(p.id)}', '${esc(h)}')">Lock In</button>
+            <button class="action-chip" onclick="declineCrewPing('${esc(p.id)}')">Nah</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } else {
+    pingsSec.style.display = 'none';
+  }
+
+  const locked = crewLinks.filter(l => l.status === 'locked');
+  const crewBox = document.getElementById('crew-list');
+  crewBox.innerHTML = locked.length
+    ? locked.map(l => {
+        const otherId = l.users.find(u => u !== me.handle);
+        const otherHandle = l.handles?.[otherId] || otherId;
+        const otherCity = l.cities?.[otherId] || 'India';
+        const otherSeed = l.avatarSeeds?.[otherId] || 0;
+        const otherGender = l.genders?.[otherId] || 'male';
+        const liveObj = liveStrangers.find(s => s.handle === otherHandle);
+        const statusTxt = liveObj ? `Listening: ${liveObj.trackTitle}` : `${otherCity} · Locked In`;
+        return `
+          <div class="row-card clickable" onclick="openHandleProfile(event, '${esc(otherHandle)}')">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+              <div class="avatar sm">${avatarSvg(otherHandle, otherSeed, otherGender)}</div>
+              <div class="minw0">
+                <div class="mono ellipsis" style="font-size:13px; font-weight:700;">!${esc(otherHandle)}</div>
+                <div class="sub-muted ellipsis">${esc(statusTxt)}</div>
+              </div>
+            </div>
+            <span class="action-chip locked">Crew</span>
+          </div>
+        `;
+      }).join('')
+    : '<div class="row-card sub-muted">Abhi tera Crew khali hai. Radar ya !handle search se kisi ko Ping kar.</div>';
 }
 
-window.connectStranger = (idx) => {
+window.inspectStranger = (idx) => {
   const u = liveStrangers[idx];
-  if (!u || !me) return;
-  createOrOpenMatch(u, u.trackId || 'radar', u.trackTitle || 'Live Jam', true);
+  if (u) openUserSheet(u);
 };
 
 window.openChat = (idx) => { if (matches[idx]) openChatObj(matches[idx]); };
 
+window.openActiveChatProfile = () => {
+  if (!activeChat || !me) return;
+  const otherId = (activeChat.users || []).find(u => u !== me.handle);
+  if (otherId) openHandleProfile(null, otherId);
+};
+
 function markChatRead(roomId) {
   lastReadMap[roomId] = Date.now();
   localStorage.setItem('hangmee_lastread', JSON.stringify(lastReadMap));
-  updateRadarBadge();
+  updateCrewBadges();
 }
 
 function openChatObj(m) {
@@ -1939,10 +2319,11 @@ function openChatObj(m) {
   const otherInsta = m.instas?.[otherId] || '';
   const otherSeed = m.avatarSeeds?.[otherId] || 0;
   const otherGender = m.genders?.[otherId] || 'male';
+  const isLockedCrew = getCrewHandles().has(otherId);
 
   markChatRead(m.roomId);
   closeAllSheets(false);
-  setActiveNav('nav-radar');
+  setActiveNav('nav-crew');
   document.getElementById('chat-name').textContent = `!${otherHandle}`;
   document.getElementById('chat-avatar').innerHTML = avatarSvg(otherHandle, otherSeed, otherGender);
   document.getElementById('chat-sub').textContent = `"${m.trackTitle}"`;
@@ -1953,11 +2334,11 @@ function openChatObj(m) {
     const msgs = snap.docs.map(d => d.data());
     markChatRead(m.roomId);
 
-    const revealed = msgs.length >= 10;
-    document.getElementById('reveal-fill').style.width = `${Math.min(100, (msgs.length / 10) * 100)}%`;
+    const revealed = isLockedCrew || msgs.length >= 10;
+    document.getElementById('reveal-fill').style.width = `${revealed ? 100 : Math.min(100, (msgs.length / 10) * 100)}%`;
     document.getElementById('chat-avatar').classList.toggle('blurred', !revealed);
     document.getElementById('chat-sub').textContent = revealed
-      ? `Revealed · "${m.trackTitle}"`
+      ? `${isLockedCrew ? 'Crew' : 'Revealed'} · "${m.trackTitle}"`
       : `${msgs.length}/10 msgs to reveal · "${m.trackTitle}"`;
 
     const instaPill = document.getElementById('chat-insta-pill');
@@ -1972,7 +2353,7 @@ function openChatObj(m) {
             ${esc(msg.text)}
           </div>
         `).join('')
-      : '<div style="text-align:center; color:var(--muted); font-size:12px; margin:auto 0;">10 messages ke baad avatar aur Insta unlock hoga.</div>';
+      : '<div style="text-align:center; color:var(--muted); font-size:12px; margin:auto 0;">10 messages (ya Crew Lock In) ke baad avatar aur Insta unlock hoga.</div>';
     box.scrollTop = box.scrollHeight;
   });
 }
@@ -1988,7 +2369,7 @@ window.blockActiveChat = async () => {
   try { await deleteDoc(doc(db, 'matches', activeChat.roomId)); } catch (e) {}
   activeChat = null;
   if (chatUnsub) { chatUnsub(); chatUnsub = null; }
-  openSheet('radar-sheet', 'nav-radar');
+  openSheet('crew-sheet', 'nav-crew');
   showToast(otherId ? `Blocked !${otherId}` : 'Removed');
 };
 
@@ -2017,7 +2398,7 @@ window.searchSong = async () => {
   box.innerHTML = '<div class="sub-muted" style="padding:8px 0;">Searching...</div>';
   const data = await fetchJson(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=IN&media=music&entity=song&limit=6`);
   if (!data) { box.innerHTML = '<div class="sub-muted">Search error — retry kar.</div>'; return; }
-  lastSearchResults = (data.results || []).filter(t => t.previewUrl && !JUNK_WORDS.test(t.trackName)).map(t => mapTrackObj(t, me?.handle || 'anon', 'bollywood', 'DROP', false));
+  lastSearchResults = (data.results || []).filter(t => t.previewUrl && !JUNK_WORDS.test(t.trackName)).map(t => mapTrackObj(t, me?.handle || 'anon', getTopVibeCat(), 'LIVE DROP', false));
   box.innerHTML = lastSearchResults.length
     ? lastSearchResults.map((t, idx) => `
         <div class="row-card clickable" onclick="dropTrack(${idx})">
@@ -2028,7 +2409,7 @@ window.searchSong = async () => {
               <div class="sub-muted ellipsis">${esc(t.artist)}</div>
             </div>
           </div>
-          <span style="font-size:11px; font-weight:800; padding:6px 10px; border-radius:999px; background:#fff; color:#09090b; flex-shrink:0;">Drop</span>
+          <span class="action-chip primary">Drop</span>
         </div>
       `).join('')
     : '<div class="sub-muted">Koi song nahi mila.</div>';
@@ -2038,6 +2419,7 @@ window.dropTrack = async (idx) => {
   const t = lastSearchResults[idx];
   if (!t || !me) return;
   closeAllSheets();
+  buzz(16);
   try {
     await addDoc(collection(db, 'tracks'), {
       ...t, droppedBy: me.handle, droppedCity: me.city, createdAt: serverTimestamp()
@@ -2068,7 +2450,8 @@ function updateRoast() {
   const l = likes.size;
   const played = Math.max(1, playedTrackIds.size);
   const ranked = getRankedVibes();
-  const total = Math.max(1, ranked.reduce((s, c) => s + Math.max(1, vibeScores[c] || 0), 0));
+  const top5 = ranked.slice(0, 5);
+  const total = Math.max(1, top5.reduce((s, c) => s + Math.max(1, vibeScores[c] || 0), 0));
   const topCat = ranked[0];
   const topPct = Math.round((Math.max(1, vibeScores[topCat] || 0) / total) * 100);
   const topLabel = `${VIBE_LABELS[topCat].toUpperCase()} (${topPct}%)`;
@@ -2078,7 +2461,7 @@ function updateRoast() {
   document.getElementById('r-songs').textContent = played;
   document.getElementById('r-likes').textContent = l;
   document.getElementById('r-replays').textContent = rep;
-  document.getElementById('r-matches').textContent = matches.length;
+  document.getElementById('r-crew').textContent = getCrewHandles().size;
   document.getElementById('r-topvibe').textContent = topLabel;
 
   let line = 'Thoda scroll kar aur Like/Replay maar, roast yahin print hoga.';
@@ -2107,7 +2490,10 @@ window.openSheet = (id, navId) => {
   const inner = el.querySelector('.sheet');
   if (inner) inner.scrollTop = 0;
   if (navId) setActiveNav(navId);
-  if (id === 'radar-sheet') renderRadar();
+  if (id === 'crew-sheet') {
+    if (getIncomingPings().length > 0 && activeCrewTab === 'radar') switchCrewTab('crew');
+    else renderCrewSheet();
+  }
   if (id === 'roast-sheet') updateRoast();
 };
 window.closeAllSheets = (resetNav = true) => {
